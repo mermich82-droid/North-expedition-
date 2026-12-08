@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Moto Trasa & Nápady v22 – Tažení trasy myší</title>
+  <title>Moto Trasa & Nápady v23 – Sdílení v URL odkazu</title>
   <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -555,8 +555,8 @@
   <aside>
     <header>
       <div>
-        <h1>🏍️ Moto Trasa v22</h1>
-        <div class="sub">Tažení úseku myší · Skok na pořadí · Trajekty</div>
+        <h1>🏍️ Moto Trasa v23</h1>
+        <div class="sub">Sdílení trasy v URL · Tažení úseku · Trajekty</div>
       </div>
       <div class="tabs-bar" id="tabsBar"></div>
     </header>
@@ -565,6 +565,7 @@
       <button id="btnAddRouteTab" class="small">+ Nová trasa</button>
       <button id="btnRenameRouteTab" class="small">✏️ Přejmenovat</button>
       <button id="btnDeleteRouteTab" class="small danger">🗑️ Smazat</button>
+      <button id="btnShareUrl" class="small primary" title="Zkopíruje odkaz s aktuální trasou">🔗 Sdílet odkaz</button>
     </div>
 
     <details class="box">
@@ -678,8 +679,9 @@
     crossorigin=""
   ></script>
   <script>
-    const STORAGE_KEY = "moto_trasa_napady_v22";
+    const STORAGE_KEY = "moto_trasa_napady_v23";
     const LEGACY_KEYS = [
+      "moto_trasa_napady_v22",
       "moto_trasa_napady_v21",
       "moto_trasa_napady_v20",
       "moto_trasa_napady_v19",
@@ -822,6 +824,57 @@
       ];
     }
 
+    function encodeRouteToToken(routeObj) {
+      const compact = {
+        n: routeObj.name || "Sdílená trasa",
+        s: routeObj.defaultLegStyle || "no_motorway",
+        p: (routeObj.points || []).map(pt => [
+          pt.title || "",
+          pt.type || "road",
+          pt.legStyle || routeObj.defaultLegStyle || "no_motorway",
+          Number(Number(pt.lat).toFixed(5)),
+          Number(Number(pt.lng).toFixed(5)),
+          pt.note || ""
+        ])
+      };
+      const jsonStr = JSON.stringify(compact);
+      const bytes = new TextEncoder().encode(jsonStr);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodeRouteFromToken(token) {
+      if (!token) return null;
+      try {
+        let base64 = token.replace(/-/g, "+").replace(/_/g, "/");
+        while (base64.length % 4) base64 += "=";
+        const bin = atob(base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const jsonStr = new TextDecoder().decode(bytes);
+        const obj = JSON.parse(jsonStr);
+        if (!obj || !Array.isArray(obj.p)) return null;
+        const stamp = Date.now();
+        return {
+          id: "shared_" + stamp,
+          name: String(obj.n || "Sdílená trasa"),
+          defaultLegStyle: obj.s || "no_motorway",
+          points: obj.p.map((row, i) => ({
+            id: `sp_${stamp}_${i}`,
+            title: String(row[0] || `Bod ${i + 1}`),
+            type: String(row[1] || "road"),
+            legStyle: String(row[2] || obj.s || "no_motorway"),
+            lat: Number(row[3]),
+            lng: Number(row[4]),
+            note: String(row[5] || "")
+          })).filter(pt => !Number.isNaN(pt.lat) && !Number.isNaN(pt.lng))
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
     function loadState() {
       const candidateKeys = [STORAGE_KEY, ...LEGACY_KEYS];
       for (const key of candidateKeys) {
@@ -853,11 +906,25 @@
     let customTwoPointLine = null;
     let customTwoPointResult = null;
 
-    // Stav přetahování čáry úseku myší
     let draggingLegIdx = null;
     let dragPreviewLine = null;
     let dragPreviewMarker = null;
     let dragLastLatLng = null;
+
+    function applySharedHashIfPresent() {
+      const hash = window.location.hash || "";
+      const match = hash.match(/route=([^&]+)/);
+      if (!match) return false;
+      const imported = decodeRouteFromToken(match[1]);
+      if (!imported || !imported.points.length) return false;
+      state.routes.push(imported);
+      state.activeRouteId = imported.id;
+      selectedId = imported.points[0].id;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      return true;
+    }
+
+    const loadedFromUrl = applySharedHashIfPresent();
 
     function getActiveRoute() {
       const found = state.routes.find(r => r.id === state.activeRouteId);
@@ -1186,9 +1253,7 @@
     }
 
     map.on("mousemove", (e) => {
-      if (draggingLegIdx !== null) {
-        updateDragPreview(e.latlng);
-      }
+      if (draggingLegIdx !== null) updateDragPreview(e.latlng);
     });
 
     map.on("mouseup", async (e) => {
@@ -1196,7 +1261,6 @@
       const targetLegIdx = draggingLegIdx;
       const dropLatLng = e.latlng || dragLastLatLng;
       clearDragPreview();
-
       if (!dropLatLng) return;
       const pts = [...getPoints()];
       if (!pts[targetLegIdx] || !pts[targetLegIdx + 1]) return;
@@ -1564,6 +1628,30 @@
       return await geocodePlaceText(trimmed);
     }
 
+    document.getElementById("btnShareUrl").addEventListener("click", async () => {
+      const active = getActiveRoute();
+      if (!active.points.length) {
+        alert("Aktivní trasa neobsahuje žádné body.");
+        return;
+      }
+      const token = encodeRouteToToken(active);
+      const baseWithoutHash = window.location.href.split("#")[0];
+      const shareUrl = `${baseWithoutHash}#route=${token}`;
+      window.history.replaceState(null, "", `#route=${token}`);
+
+      const lengthNote = shareUrl.length > 8000
+        ? " (odkaz je velmi dlouhý – pro velké trasy doporučuji i JSON export)"
+        : "";
+
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        setStatus(`Zkopírován odkaz pro trasu "${active.name}"${lengthNote}.`);
+        alert(`Odkaz s trasou "${active.name}" byl zkopírován do schránky.${lengthNote}`);
+      } catch (e) {
+        prompt("Zkopíruj tento odkaz se sdílenou trasou:", shareUrl);
+      }
+    });
+
     document.getElementById("pointsList").addEventListener("change", (e) => {
       const moveSel = e.target.closest(".pos-select");
       if (moveSel) {
@@ -1735,7 +1823,7 @@
       if (!trackCoords.length && pts.length === 1) trackCoords.push([pts[0].lat, pts[0].lng]);
       const wpts = pts.map((p, i) => `\n  <wpt lat="${p.lat.toFixed(6)}" lon="${p.lng.toFixed(6)}"><name>${escapeHtml(`${i + 1}. ${p.title}`)}</name><desc>${escapeHtml(p.note || "")}</desc></wpt>`).join("");
       const trkpts = trackCoords.map(([lat, lng]) => `\n      <trkpt lat="${Number(lat).toFixed(6)}" lon="${Number(lng).toFixed(6)}"></trkpt>`).join("");
-      const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="MotoTrasaV22" xmlns="http://www.topografix.com/GPX/1/1">${wpts}\n  <trk><name>${escapeHtml(active.name)}</name><trkseg>${trkpts}\n    </trkseg></trk>\n</gpx>`;
+      const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="MotoTrasaV23" xmlns="http://www.topografix.com/GPX/1/1">${wpts}\n  <trk><name>${escapeHtml(active.name)}</name><trkseg>${trkpts}\n    </trkseg></trk>\n</gpx>`;
       const blob = new Blob([gpx], { type: "application/gpx+xml" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a"); a.href = url; a.download = `${active.id}.gpx`; a.click();
@@ -1801,6 +1889,13 @@
     });
 
     renderAll();
+    if (loadedFromUrl) {
+      const active = getActiveRoute();
+      if (active.points[0]) {
+        map.setView([active.points[0].lat, active.points[0].lng], 7);
+      }
+      setStatus(`Načtena sdílená trasa z URL: "${active.name}" (${active.points.length} bodů).`);
+    }
   </script>
 </body>
 </html>
