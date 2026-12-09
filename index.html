@@ -2,8 +2,8 @@
 <html lang="cs">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Moto Trasa & Nápady v23 – Sdílení v URL odkazu</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>North Expedition – Sdílená Moto Mapa</title>
   <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -37,7 +37,7 @@
       background: var(--bg);
       color: var(--text);
       display: flex;
-      height: 100vh;
+      height: 100dvh;
       overflow: hidden;
     }
 
@@ -49,7 +49,8 @@
       border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      height: 100vh;
+      height: 100dvh;
+      z-index: 2;
     }
 
     header {
@@ -135,12 +136,12 @@
 
     button, select, input, textarea, a.btn-link {
       font-family: inherit;
-      font-size: 12.5px;
+      font-size: 13px;
       color: var(--text);
       background: var(--card);
       border: 1px solid var(--border-strong);
       border-radius: 7px;
-      padding: 5px 9px;
+      padding: 6px 9px;
       text-decoration: none;
     }
 
@@ -189,7 +190,7 @@
     }
 
     button.small, a.btn-link.small {
-      padding: 4px 8px;
+      padding: 5px 8px;
       font-size: 12px;
     }
 
@@ -334,6 +335,25 @@
       color: var(--muted);
       background: var(--card);
       border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cloud-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #166534;
+      white-space: nowrap;
+    }
+
+    .cloud-pill.offline {
+      background: #fef3c7;
+      color: #92400e;
     }
 
     .points-list {
@@ -488,7 +508,7 @@
 
     #map {
       flex: 1;
-      height: 100vh;
+      height: 100dvh;
       z-index: 1;
     }
 
@@ -544,19 +564,52 @@
       z-index: 1100 !important;
     }
 
+    .mobile-switch-btn {
+      display: none;
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 2000;
+      background: #0f172a;
+      color: #fff;
+      border: 2px solid #fff;
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-size: 14px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.4);
+    }
+
     @media (max-width: 820px) {
       body { flex-direction: column; }
-      aside { width: 100%; max-width: none; height: 55vh; border-right: none; border-bottom: 1px solid var(--border); }
-      #map { height: 45vh; }
+      aside {
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        height: 100dvh;
+        border-right: none;
+      }
+      #map {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100dvh;
+        display: none;
+      }
+      body.mobile-map-view aside { display: none; }
+      body.mobile-map-view #map { display: block; }
+      .mobile-switch-btn { display: inline-flex; }
+      .form-row { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
+  <button type="button" id="mobileSwitchBtn" class="mobile-switch-btn">🗺️ Zobrazit mapu</button>
+
   <aside>
     <header>
       <div>
-        <h1>🏍️ Moto Trasa v23</h1>
-        <div class="sub">Sdílení trasy v URL · Tažení úseku · Trajekty</div>
+        <h1>🏍️ North Expedition</h1>
+        <div class="sub">Sdílený Cloud · Mobil & PC · Společné úpravy</div>
       </div>
       <div class="tabs-bar" id="tabsBar"></div>
     </header>
@@ -565,7 +618,8 @@
       <button id="btnAddRouteTab" class="small">+ Nová trasa</button>
       <button id="btnRenameRouteTab" class="small">✏️ Přejmenovat</button>
       <button id="btnDeleteRouteTab" class="small danger">🗑️ Smazat</button>
-      <button id="btnShareUrl" class="small primary" title="Zkopíruje odkaz s aktuální trasou">🔗 Sdílet odkaz</button>
+      <button id="btnSyncCloud" class="small green" title="Načte nejnovější úpravy z cloudu">☁️ Obnovit z cloudu</button>
+      <button id="btnShareUrl" class="small primary" title="Zkopíruje odkaz na tuto sdílenou mapu">🔗 Sdílet odkaz</button>
     </div>
 
     <details class="box">
@@ -667,7 +721,10 @@
       <span id="countStats">Bodů: 0</span>
       <span id="routeStats">Délka / čas: –</span>
     </div>
-    <div id="statusBar" class="status-bar">Připraveno.</div>
+    <div class="status-bar">
+      <span id="statusBar">Připraveno.</span>
+      <span id="cloudPill" class="cloud-pill offline">Připojuji...</span>
+    </div>
 
     <div id="pointsList" class="points-list"></div>
   </aside>
@@ -679,16 +736,15 @@
     crossorigin=""
   ></script>
   <script>
-    const STORAGE_KEY = "moto_trasa_napady_v23";
+    const FIREBASE_DB_URL = "https://north-moto-expedition-default-rtdb.europe-west1.firebasedatabase.app";
+    const CLOUD_DOC_PATH = "shared_expedition_v1";
+
+    const STORAGE_KEY = "moto_trasa_napady_v24";
     const LEGACY_KEYS = [
+      "moto_trasa_napady_v23",
       "moto_trasa_napady_v22",
       "moto_trasa_napady_v21",
-      "moto_trasa_napady_v20",
-      "moto_trasa_napady_v19",
-      "moto_trasa_napady_v18",
-      "moto_trasa_napady_v17",
-      "moto_trasa_napady_v16",
-      "moto_trasa_napady_v15"
+      "moto_trasa_napady_v20"
     ];
 
     const OSRM_ENDPOINTS = [
@@ -824,58 +880,7 @@
       ];
     }
 
-    function encodeRouteToToken(routeObj) {
-      const compact = {
-        n: routeObj.name || "Sdílená trasa",
-        s: routeObj.defaultLegStyle || "no_motorway",
-        p: (routeObj.points || []).map(pt => [
-          pt.title || "",
-          pt.type || "road",
-          pt.legStyle || routeObj.defaultLegStyle || "no_motorway",
-          Number(Number(pt.lat).toFixed(5)),
-          Number(Number(pt.lng).toFixed(5)),
-          pt.note || ""
-        ])
-      };
-      const jsonStr = JSON.stringify(compact);
-      const bytes = new TextEncoder().encode(jsonStr);
-      let bin = "";
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    }
-
-    function decodeRouteFromToken(token) {
-      if (!token) return null;
-      try {
-        let base64 = token.replace(/-/g, "+").replace(/_/g, "/");
-        while (base64.length % 4) base64 += "=";
-        const bin = atob(base64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        const jsonStr = new TextDecoder().decode(bytes);
-        const obj = JSON.parse(jsonStr);
-        if (!obj || !Array.isArray(obj.p)) return null;
-        const stamp = Date.now();
-        return {
-          id: "shared_" + stamp,
-          name: String(obj.n || "Sdílená trasa"),
-          defaultLegStyle: obj.s || "no_motorway",
-          points: obj.p.map((row, i) => ({
-            id: `sp_${stamp}_${i}`,
-            title: String(row[0] || `Bod ${i + 1}`),
-            type: String(row[1] || "road"),
-            legStyle: String(row[2] || obj.s || "no_motorway"),
-            lat: Number(row[3]),
-            lng: Number(row[4]),
-            note: String(row[5] || "")
-          })).filter(pt => !Number.isNaN(pt.lat) && !Number.isNaN(pt.lng))
-        };
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function loadState() {
+    function loadLocalState() {
       const candidateKeys = [STORAGE_KEY, ...LEGACY_KEYS];
       for (const key of candidateKeys) {
         try {
@@ -888,10 +893,10 @@
         } catch (e) {}
       }
       const def = createDefaultRoutes();
-      return { activeRouteId: def[0].id, routes: def };
+      return { activeRouteId: def[0].id, routes: def, updatedAt: 0 };
     }
 
-    let state = loadState();
+    let state = loadLocalState();
     let selectedId = null;
     let editingId = null;
     let pickFromMapMode = false;
@@ -905,26 +910,83 @@
     let filterScope = "current";
     let customTwoPointLine = null;
     let customTwoPointResult = null;
+    let lastCloudTimestamp = state.updatedAt || 0;
 
     let draggingLegIdx = null;
     let dragPreviewLine = null;
     let dragPreviewMarker = null;
     let dragLastLatLng = null;
 
-    function applySharedHashIfPresent() {
-      const hash = window.location.hash || "";
-      const match = hash.match(/route=([^&]+)/);
-      if (!match) return false;
-      const imported = decodeRouteFromToken(match[1]);
-      if (!imported || !imported.points.length) return false;
-      state.routes.push(imported);
-      state.activeRouteId = imported.id;
-      selectedId = imported.points[0].id;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      return true;
+    function getCleanDbEndpoint() {
+      const base = String(FIREBASE_DB_URL || "").trim().replace(/\/+$/, "");
+      if (!base) return "";
+      return `${base}/${CLOUD_DOC_PATH}.json`;
     }
 
-    const loadedFromUrl = applySharedHashIfPresent();
+    function updateCloudBadge(text, isOnline) {
+      const pill = document.getElementById("cloudPill");
+      if (!pill) return;
+      pill.textContent = text;
+      pill.classList.toggle("offline", !isOnline);
+    }
+
+    async function pushStateToCloud(nextState) {
+      const endpoint = getCleanDbEndpoint();
+      if (!endpoint) return;
+      try {
+        updateCloudBadge("☁️ Ukládám...", true);
+        const res = await fetch(endpoint, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(nextState)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        lastCloudTimestamp = nextState.updatedAt || Date.now();
+        updateCloudBadge("☁️ Cloud uložen", true);
+      } catch (e) {
+        updateCloudBadge("⚠️ Chyba cloudu", false);
+      }
+    }
+
+    async function pullStateFromCloud(silent = false) {
+      const endpoint = getCleanDbEndpoint();
+      if (!endpoint) {
+        updateCloudBadge("Lokální režim", false);
+        return false;
+      }
+      try {
+        if (!silent) updateCloudBadge("☁️ Načítám...", true);
+        const res = await fetch(endpoint);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const remote = await res.json();
+        if (remote && Array.isArray(remote.routes) && remote.routes.length > 0) {
+          const remoteTs = Number(remote.updatedAt || 0);
+          if (!silent || remoteTs > lastCloudTimestamp) {
+            state = remote;
+            lastCloudTimestamp = remoteTs;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            renderAll(false);
+            if (!silent) setStatus("Načtena nejnovější verze ze sdíleného cloudu.");
+          }
+          updateCloudBadge("☁️ Cloud aktivní", true);
+          return true;
+        } else {
+          state.updatedAt = Date.now();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          await pushStateToCloud(state);
+          return true;
+        }
+      } catch (e) {
+        updateCloudBadge("⚠️ Cloud nedostupný", false);
+        return false;
+      }
+    }
+
+    function saveState(syncCloud = true) {
+      state.updatedAt = Date.now();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (syncCloud) pushStateToCloud(state);
+    }
 
     function getActiveRoute() {
       const found = state.routes.find(r => r.id === state.activeRouteId);
@@ -965,7 +1027,7 @@
       }));
     }
 
-    const map = L.map("map").setView([52.45, 5.35], 7);
+    const map = L.map("map").setView([57.5, 11.5], 5);
     const layers = {
       esri: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
         maxZoom: 19, attribution: "&copy; Esri"
@@ -990,8 +1052,21 @@
     let importedTrackLine = null;
     let routeRequestSeq = 0;
 
+    function setMobileMapMode(showMap) {
+      document.body.classList.toggle("mobile-map-view", showMap);
+      const btn = document.getElementById("mobileSwitchBtn");
+      btn.textContent = showMap ? "📋 Zobrazit seznam" : "🗺️ Zobrazit mapu";
+      if (showMap) {
+        setTimeout(() => map.invalidateSize(), 60);
+      }
+    }
+
+    document.getElementById("mobileSwitchBtn").addEventListener("click", () => {
+      const next = !document.body.classList.contains("mobile-map-view");
+      setMobileMapMode(next);
+    });
+
     function setStatus(msg) { document.getElementById("statusBar").textContent = msg; }
-    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
     function typeInfo(type) { return SYMBOL_TYPES[type] || SYMBOL_TYPES.road; }
     function googleMapsUrl(lat, lng) {
       return `https://www.google.com/maps/search/?api=1&query=${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}`;
@@ -1023,7 +1098,7 @@
           <a href="${gUrl}" target="_blank" rel="noopener noreferrer" style="font-size:12px; display:inline-block; margin-top:5px;">Otevřít v Mapách Google</a>
         </div>
       `).openPopup();
-      map.setView([lat, lng], Math.max(map.getZoom(), 15));
+      map.setView([lat, lng], Math.max(map.getZoom(), 14));
       document.getElementById("previewCoordsText").textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
       document.getElementById("previewGoogleLink").href = gUrl;
       document.getElementById("previewBar").classList.add("visible");
@@ -1185,11 +1260,7 @@
       dragLastLatLng = latlng;
       const a = pts[draggingLegIdx];
       const b = pts[draggingLegIdx + 1];
-      const previewCoords = [
-        [a.lat, a.lng],
-        [latlng.lat, latlng.lng],
-        [b.lat, b.lng]
-      ];
+      const previewCoords = [[a.lat, a.lng], [latlng.lat, latlng.lng], [b.lat, b.lng]];
       if (!dragPreviewLine) {
         dragPreviewLine = L.polyline(previewCoords, {
           color: "#0284c7", weight: 4, opacity: 0.85, dashArray: "6, 6"
@@ -1205,7 +1276,6 @@
       } else {
         dragPreviewMarker.setLatLng(latlng);
       }
-      setStatus(`Přetahuješ úsek ${draggingLegIdx + 1}→${draggingLegIdx + 2} na ${latlng.lat.toFixed(5)}, ${latlng.lng.toFixed(5)} – pusť myš pro vložení bodu.`);
     }
 
     function drawAllLegs() {
@@ -1221,7 +1291,7 @@
             dashArray: m.dashed ? "7, 6" : null
           });
 
-          line.bindTooltip(`Úsek ${i + 1}→${i + 2}: táhni myší pro vložení průjezdného bodu`, { sticky: true });
+          line.bindTooltip(`Úsek ${i + 1}→${i + 2}: táhni myší pro vložení bodu`, { sticky: true });
 
           line.on("mouseover", () => {
             if (draggingLegIdx === null) {
@@ -1279,7 +1349,7 @@
       pts.splice(targetLegIdx + 1, 0, newPt);
       setPoints(pts);
       selectedId = newPt.id;
-      saveState();
+      saveState(true);
       populateTwoPointSelectors();
       renderTabs();
       renderFilterChips();
@@ -1290,10 +1360,7 @@
     });
 
     document.addEventListener("mouseup", () => {
-      if (draggingLegIdx !== null) {
-        clearDragPreview();
-        setStatus("Přetahování úseku zrušeno.");
-      }
+      if (draggingLegIdx !== null) clearDragPreview();
     });
 
     function updateCountStats() {
@@ -1355,7 +1422,7 @@
       pts.splice(clampedTarget, 0, moved);
       setPoints(pts);
       selectedId = moved.id;
-      saveState();
+      saveState(true);
       populateTwoPointSelectors();
       renderMarkers();
       updateRouteGeometry();
@@ -1367,7 +1434,7 @@
         selectedId = pointId;
         importedTrackCoords = null;
         clearCustomTwoPointOverlay();
-        resetForm(); saveState(); populateTwoPointSelectors();
+        resetForm(); saveState(false); populateTwoPointSelectors();
         renderTabs(); renderFilterChips(); updateCountStats(); renderMarkers();
         updateRouteGeometry().then(() => {
           const pt = getActiveRoute().points.find(p => p.id === pointId);
@@ -1385,6 +1452,7 @@
       const pt = getPoints().find(p => p.id === id);
       if (!pt) return;
       map.closePopup();
+      setMobileMapMode(false);
       selectedId = id; editingId = pt.id;
       document.getElementById("titleInput").value = pt.title;
       document.getElementById("typeInput").value = pt.type;
@@ -1404,7 +1472,7 @@
       const next = [...pts]; next.splice(idx, 1); setPoints(next);
       if (selectedId === id) selectedId = null;
       if (editingId === id) resetForm();
-      clearCustomTwoPointOverlay(); renderAll();
+      clearCustomTwoPointOverlay(); renderAll(true);
     }
 
     function selectPointAndShowFirst(id) {
@@ -1554,7 +1622,7 @@
             </div>
             ${isCurrentRoute && totalInRoute > 1 ? `
               <label class="pos-jump">
-                <span>Přesun na:</span>
+                <span>Přesun:</span>
                 <select class="pos-select" data-move-id="${pt.id}">${buildPositionOptions(totalInRoute, idx)}</select>
               </label>
             ` : ""}
@@ -1593,8 +1661,8 @@
         btn.addEventListener("click", () => {
           state.activeRouteId = rt.id;
           selectedId = null; importedTrackCoords = null;
-          clearCustomTwoPointOverlay(); resetForm(); saveState(); renderAll();
-          if (rt.points[0]) map.setView([rt.points[0].lat, rt.points[0].lng], 8);
+          clearCustomTwoPointOverlay(); resetForm(); saveState(false); renderAll(false);
+          if (rt.points[0]) map.setView([rt.points[0].lat, rt.points[0].lng], 6);
         });
         bar.appendChild(btn);
       });
@@ -1602,8 +1670,8 @@
       document.getElementById("btnDeleteRouteTab").disabled = state.routes.length <= 1;
     }
 
-    function renderAll() {
-      saveState(); populateTwoPointSelectors(); renderTabs();
+    function renderAll(syncCloud = true) {
+      saveState(syncCloud); populateTwoPointSelectors(); renderTabs();
       renderFilterChips(); updateCountStats(); renderList(); renderMarkers(); updateRouteGeometry();
     }
 
@@ -1628,27 +1696,21 @@
       return await geocodePlaceText(trimmed);
     }
 
-    document.getElementById("btnShareUrl").addEventListener("click", async () => {
-      const active = getActiveRoute();
-      if (!active.points.length) {
-        alert("Aktivní trasa neobsahuje žádné body.");
+    document.getElementById("btnSyncCloud").addEventListener("click", async () => {
+      if (!getCleanDbEndpoint()) {
+        alert("Nejprve vlož URL své Firebase databáze do FIREBASE_DB_URL v souboru index.html.");
         return;
       }
-      const token = encodeRouteToToken(active);
-      const baseWithoutHash = window.location.href.split("#")[0];
-      const shareUrl = `${baseWithoutHash}#route=${token}`;
-      window.history.replaceState(null, "", `#route=${token}`);
+      await pullStateFromCloud(false);
+    });
 
-      const lengthNote = shareUrl.length > 8000
-        ? " (odkaz je velmi dlouhý – pro velké trasy doporučuji i JSON export)"
-        : "";
-
+    document.getElementById("btnShareUrl").addEventListener("click", async () => {
+      const shareUrl = window.location.href.split("#")[0];
       try {
         await navigator.clipboard.writeText(shareUrl);
-        setStatus(`Zkopírován odkaz pro trasu "${active.name}"${lengthNote}.`);
-        alert(`Odkaz s trasou "${active.name}" byl zkopírován do schránky.${lengthNote}`);
+        alert("Odkaz na sdílenou mapu byl zkopírován do schránky. Pošli ho kamarádovi nebo si ho otevři v mobilu.");
       } catch (e) {
-        prompt("Zkopíruj tento odkaz se sdílenou trasou:", shareUrl);
+        prompt("Zkopíruj tento odkaz:", shareUrl);
       }
     });
 
@@ -1662,7 +1724,7 @@
       if (legSel) {
         const pts = getPoints();
         const legIdx = Number(legSel.dataset.legIdx);
-        if (pts[legIdx]) { pts[legIdx].legStyle = legSel.value; saveState(); updateRouteGeometry(); }
+        if (pts[legIdx]) { pts[legIdx].legStyle = legSel.value; saveState(true); updateRouteGeometry(); }
       }
     });
 
@@ -1676,7 +1738,11 @@
       if (idx === -1) return;
       if (action === "focus") {
         if (routeId !== getActiveRoute().id) switchToRouteAndFocusPoint(routeId, id);
-        else { map.setView([pts[idx].lat, pts[idx].lng], Math.max(map.getZoom(), 12)); selectPointAndShowFirst(id); }
+        else {
+          setMobileMapMode(true);
+          map.setView([pts[idx].lat, pts[idx].lng], Math.max(map.getZoom(), 12));
+          selectPointAndShowFirst(id);
+        }
       } else if (action === "up" && idx > 0) {
         movePointToIndex(id, idx - 1);
       } else if (action === "down" && idx < pts.length - 1) {
@@ -1698,6 +1764,7 @@
       const res = await computeSingleLeg(a, b, style);
       customTwoPointResult = { ...res, fromTitle: `${fromIdx + 1}. ${a.title}`, toTitle: `${toIdx + 1}. ${b.title}` };
       renderCustomTwoPointOverlay();
+      setMobileMapMode(true);
       map.fitBounds(L.latLngBounds([[a.lat, a.lng], [b.lat, b.lng]]), { padding: [50, 50] });
     });
 
@@ -1745,8 +1812,8 @@
         const newPt = { id: "p_" + Date.now(), title, type, legStyle: active.defaultLegStyle || "no_motorway", lat: coords.lat, lng: coords.lng, note };
         setPoints([...pts, newPt]); selectedId = newPt.id;
       }
-      resetForm(); renderAll();
-      map.setView([coords.lat, coords.lng], Math.max(map.getZoom(), 13));
+      resetForm(); renderAll(true);
+      map.setView([coords.lat, coords.lng], Math.max(map.getZoom(), 12));
     });
 
     function resetForm() {
@@ -1761,14 +1828,14 @@
       const name = prompt("Název nové trasy:", `Trasa ${state.routes.length + 1}`);
       if (!name || !name.trim()) return;
       const rt = { id: "trasa_" + Date.now(), name: name.trim(), defaultLegStyle: "no_motorway", points: [] };
-      state.routes.push(rt); state.activeRouteId = rt.id; selectedId = null; resetForm(); renderAll();
+      state.routes.push(rt); state.activeRouteId = rt.id; selectedId = null; resetForm(); renderAll(true);
     });
 
     document.getElementById("btnRenameRouteTab").addEventListener("click", () => {
       const rt = getActiveRoute();
       const next = prompt("Nový název trasy:", rt.name);
       if (!next || !next.trim()) return;
-      rt.name = next.trim(); renderAll();
+      rt.name = next.trim(); renderAll(true);
     });
 
     document.getElementById("btnDeleteRouteTab").addEventListener("click", () => {
@@ -1776,20 +1843,21 @@
       const rt = getActiveRoute();
       if (!confirm(`Smazat trasu "${rt.name}"?`)) return;
       state.routes = state.routes.filter(r => r.id !== rt.id);
-      state.activeRouteId = state.routes[0].id; selectedId = null; resetForm(); renderAll();
+      state.activeRouteId = state.routes[0].id; selectedId = null; resetForm(); renderAll(true);
     });
 
-    document.getElementById("defaultLegStyleSelect").addEventListener("change", (e) => { getActiveRoute().defaultLegStyle = e.target.value; saveState(); });
+    document.getElementById("defaultLegStyleSelect").addEventListener("change", (e) => { getActiveRoute().defaultLegStyle = e.target.value; saveState(true); });
     document.getElementById("btnApplyAllLegs").addEventListener("click", () => {
       const rt = getActiveRoute(), st = rt.defaultLegStyle || "no_motorway";
       rt.points = rt.points.map(p => ({ ...p, legStyle: st }));
-      saveState(); renderList(); updateRouteGeometry();
+      saveState(true); renderList(); updateRouteGeometry();
     });
 
     document.getElementById("btnPickMap").addEventListener("click", (e) => {
       pickFromMapMode = !pickFromMapMode;
       e.target.classList.toggle("active-mode", pickFromMapMode);
       document.getElementById("pickHint").classList.toggle("visible", pickFromMapMode);
+      if (pickFromMapMode) setMobileMapMode(true);
     });
 
     map.on("click", (e) => {
@@ -1799,6 +1867,7 @@
       pickFromMapMode = false;
       document.getElementById("btnPickMap").classList.remove("active-mode");
       document.getElementById("pickHint").classList.remove("visible");
+      setMobileMapMode(false);
       document.getElementById("titleInput").focus();
     });
 
@@ -1823,7 +1892,7 @@
       if (!trackCoords.length && pts.length === 1) trackCoords.push([pts[0].lat, pts[0].lng]);
       const wpts = pts.map((p, i) => `\n  <wpt lat="${p.lat.toFixed(6)}" lon="${p.lng.toFixed(6)}"><name>${escapeHtml(`${i + 1}. ${p.title}`)}</name><desc>${escapeHtml(p.note || "")}</desc></wpt>`).join("");
       const trkpts = trackCoords.map(([lat, lng]) => `\n      <trkpt lat="${Number(lat).toFixed(6)}" lon="${Number(lng).toFixed(6)}"></trkpt>`).join("");
-      const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="MotoTrasaV23" xmlns="http://www.topografix.com/GPX/1/1">${wpts}\n  <trk><name>${escapeHtml(active.name)}</name><trkseg>${trkpts}\n    </trkseg></trk>\n</gpx>`;
+      const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="NorthExpedition" xmlns="http://www.topografix.com/GPX/1/1">${wpts}\n  <trk><name>${escapeHtml(active.name)}</name><trkseg>${trkpts}\n    </trkseg></trk>\n</gpx>`;
       const blob = new Blob([gpx], { type: "application/gpx+xml" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a"); a.href = url; a.download = `${active.id}.gpx`; a.click();
@@ -1847,7 +1916,7 @@
           if (data && Array.isArray(data.routes) && data.routes.length > 0) state = data;
           else if (Array.isArray(data)) getActiveRoute().points = data;
           else throw new Error();
-          selectedId = null; clearCustomTwoPointOverlay(); resetForm(); renderAll();
+          selectedId = null; clearCustomTwoPointOverlay(); resetForm(); renderAll(true);
         } catch (err) { alert("Neplatný JSON soubor."); }
       };
       reader.readAsText(file); e.target.value = "";
@@ -1872,7 +1941,7 @@
           });
           if (importedPts.length > 0) {
             setPoints([...getPoints(), ...importedPts]);
-            selectedId = importedPts[0].id; resetForm(); renderAll();
+            selectedId = importedPts[0].id; resetForm(); renderAll(true);
           } else {
             alert("V souboru nebyly nalezeny body.");
           }
@@ -1885,16 +1954,17 @@
       if (!confirm("Obnovit výchozí trasy?")) return;
       const def = createDefaultRoutes();
       state = { activeRouteId: def[0].id, routes: def };
-      selectedId = null; clearCustomTwoPointOverlay(); resetForm(); renderAll();
+      selectedId = null; clearCustomTwoPointOverlay(); resetForm(); renderAll(true);
     });
 
-    renderAll();
-    if (loadedFromUrl) {
-      const active = getActiveRoute();
-      if (active.points[0]) {
-        map.setView([active.points[0].lat, active.points[0].lng], 7);
-      }
-      setStatus(`Načtena sdílená trasa z URL: "${active.name}" (${active.points.length} bodů).`);
+    renderAll(false);
+    pullStateFromCloud(true);
+    if (getCleanDbEndpoint()) {
+      setInterval(() => {
+        if (!editingId && draggingLegIdx === null) {
+          pullStateFromCloud(true);
+        }
+      }, 15000);
     }
   </script>
 </body>
