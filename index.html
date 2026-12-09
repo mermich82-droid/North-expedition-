@@ -481,23 +481,105 @@
       font-weight: 700;
     }
 
+    .popup-card {
+      color: #0f172a;
+      min-width: 230px;
+      max-width: 280px;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    .popup-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 3px;
+    }
+
+    .popup-cat {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #334155;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 2px 8px;
+      margin-bottom: 6px;
+    }
+
+    .popup-note {
+      margin: 6px 0;
+      padding: 6px 8px;
+      background: #fffbeb;
+      border-left: 3px solid #f59e0b;
+      border-radius: 4px;
+      font-size: 12.5px;
+      color: #1e293b;
+      white-space: pre-wrap;
+    }
+
+    .popup-coords-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 5px 8px;
+      margin: 7px 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    .popup-google-cta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 8px 10px;
+      margin-top: 6px;
+      background: #0284c7;
+      color: #ffffff !important;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      text-align: center;
+    }
+
     .popup-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 5px;
+      gap: 6px;
       margin-top: 8px;
     }
 
     .popup-btn {
+      flex: 1;
+      justify-content: center;
       border: 1px solid var(--border-strong);
       background: var(--panel);
       color: var(--text);
-      border-radius: 5px;
-      padding: 4px 8px;
-      font-size: 11.5px;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .popup-btn.copy {
+      flex: 0 0 auto;
+      padding: 3px 7px;
+      font-size: 11.5px;
+      background: #ffffff;
     }
 
     .popup-btn.del {
@@ -527,24 +609,24 @@
     .hint-banner.visible { display: block; }
 
     .moto-pin {
-      width: 28px;
-      height: 28px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 14px;
+      font-size: 15px;
       border: 2px solid #fff;
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
-      transform: translate(-14px, -14px);
+      transform: translate(-15px, -15px);
     }
 
     .moto-pin.selected {
-      width: 34px;
-      height: 34px;
-      font-size: 16px;
+      width: 36px;
+      height: 36px;
+      font-size: 17px;
       border: 3px solid #0f172a;
-      transform: translate(-17px, -17px);
+      transform: translate(-18px, -18px);
       z-index: 1000 !important;
     }
 
@@ -567,16 +649,16 @@
     .mobile-switch-btn {
       display: none;
       position: fixed;
-      bottom: 16px;
+      bottom: 18px;
       right: 16px;
       z-index: 2000;
       background: #0f172a;
       color: #fff;
       border: 2px solid #fff;
       border-radius: 999px;
-      padding: 10px 16px;
+      padding: 11px 18px;
       font-size: 14px;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.4);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.45);
     }
 
     @media (max-width: 820px) {
@@ -1092,10 +1174,12 @@
       tempMarker = L.marker([lat, lng], { icon: pinIcon }).addTo(map);
       const gUrl = googleMapsUrl(lat, lng);
       tempMarker.bindPopup(`
-        <div style="color:#111; max-width:240px;">
-          <strong>📌 ${escapeHtml(labelText || "Zaměřené místo")}</strong><br/>
-          <span style="font-size:11.5px; font-family:monospace;">${lat.toFixed(6)}, ${lng.toFixed(6)}</span><br/>
-          <a href="${gUrl}" target="_blank" rel="noopener noreferrer" style="font-size:12px; display:inline-block; margin-top:5px;">Otevřít v Mapách Google</a>
+        <div class="popup-card">
+          <div class="popup-title">📌 ${escapeHtml(labelText || "Zaměřené místo")}</div>
+          <div class="popup-coords-box">
+            <span>${lat.toFixed(6)}, ${lng.toFixed(6)}</span>
+          </div>
+          <a href="${gUrl}" target="_blank" rel="noopener noreferrer" class="popup-google-cta">🗺️ Otevřít v Mapách Google</a>
         </div>
       `).openPopup();
       map.setView([lat, lng], Math.max(map.getZoom(), 14));
@@ -1520,6 +1604,7 @@
         if (!matchesFilter(pt)) return;
         const info = typeInfo(pt.type);
         const isSelected = pt.id === selectedId && isCurrentRoute;
+        const coordText = `${Number(pt.lat).toFixed(6)}, ${Number(pt.lng).toFixed(6)}`;
         const divIcon = L.divIcon({
           className: "",
           html: `<div class="moto-pin ${isSelected ? "selected" : ""}" style="background:${info.color};">${info.icon}</div>`,
@@ -1528,31 +1613,53 @@
         const marker = L.marker([pt.lat, pt.lng], { icon: divIcon });
         marker.bindTooltip(`${idx + 1}. ${info.icon} ${pt.title}`, { direction: "top" });
         marker.bindPopup(`
-          <div style="color:#111; max-width:250px;">
-            <strong>${idx + 1}. ${info.icon} ${escapeHtml(pt.title)}</strong><br/>
-            <small>${escapeHtml(info.text)}${!isCurrentRoute ? ` · <em>${escapeHtml(routeName)}</em>` : ""}</small>
-            ${pt.note ? `<p style="margin:6px 0; font-size:12px;">${escapeHtml(pt.note)}</p>` : "<br/>"}
-            <div class="popup-actions">
-              ${isCurrentRoute ? `<button type="button" class="popup-btn" data-popup-action="edit" data-id="${escapeHtml(pt.id)}">✏️ Upravit</button>` : ""}
-              ${isCurrentRoute ? `<button type="button" class="popup-btn del" data-popup-action="delete" data-id="${escapeHtml(pt.id)}">🗑️ Smazat</button>` : ""}
-              <a href="${googleMapsUrl(pt.lat, pt.lng)}" target="_blank" rel="noopener noreferrer" class="popup-btn">🗺️ Google</a>
+          <div class="popup-card">
+            <div class="popup-title">${idx + 1}. ${info.icon} ${escapeHtml(pt.title)}</div>
+            <div class="popup-cat">${escapeHtml(info.text)}${!isCurrentRoute ? ` · ${escapeHtml(routeName)}` : ""}</div>
+            ${pt.note ? `<div class="popup-note">${escapeHtml(pt.note)}</div>` : ""}
+            <div class="popup-coords-box">
+              <span>${coordText}</span>
+              <button type="button" class="popup-btn copy" data-popup-action="copy" data-coords="${coordText}">📋 Kopírovat</button>
             </div>
+            <a href="${googleMapsUrl(pt.lat, pt.lng)}" target="_blank" rel="noopener noreferrer" class="popup-google-cta">🗺️ Otevřít v Mapách Google</a>
+            ${isCurrentRoute ? `
+              <div class="popup-actions">
+                <button type="button" class="popup-btn" data-popup-action="edit" data-id="${escapeHtml(pt.id)}">✏️ Upravit</button>
+                <button type="button" class="popup-btn del" data-popup-action="delete" data-id="${escapeHtml(pt.id)}">🗑️ Smazat</button>
+              </div>
+            ` : ""}
           </div>
-        `);
+        `, { maxWidth: 300 });
         marker.on("popupopen", (e) => {
           const el = e.popup.getElement();
           if (!el) return;
           el.querySelectorAll("[data-popup-action]").forEach((btn) => {
-            btn.addEventListener("click", (ev) => {
+            btn.addEventListener("click", async (ev) => {
               ev.preventDefault(); ev.stopPropagation();
-              if (btn.dataset.popupAction === "edit") startEditPoint(btn.dataset.id);
-              if (btn.dataset.popupAction === "delete") deletePointById(btn.dataset.id);
+              const act = btn.dataset.popupAction;
+              if (act === "copy") {
+                const textToCopy = btn.dataset.coords || "";
+                try {
+                  await navigator.clipboard.writeText(textToCopy);
+                  btn.textContent = "✅ Zkopírováno";
+                  setTimeout(() => { btn.textContent = "📋 Kopírovat"; }, 1800);
+                } catch (err) {
+                  prompt("Zkopíruj souřadnice:", textToCopy);
+                }
+              }
+              if (act === "edit") startEditPoint(btn.dataset.id);
+              if (act === "delete") deletePointById(btn.dataset.id);
             });
           });
         });
         marker.on("click", () => {
-          if (isCurrentRoute) selectPointAndShowFirst(pt.id);
-          else { map.closePopup(); switchToRouteAndFocusPoint(getActiveRoute().id, pt.id); }
+          if (isCurrentRoute) {
+            selectedId = pt.id;
+            renderList();
+          } else {
+            map.closePopup();
+            switchToRouteAndFocusPoint(getActiveRoute().id, pt.id);
+          }
         });
         marker.addTo(markersLayer);
       });
