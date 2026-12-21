@@ -44,7 +44,8 @@
     }
 
     body.nav-active aside,
-    body.nav-active .bottom-nav { display: none !important; }
+    body.nav-active .bottom-nav,
+    body.nav-active #mapNavOverlay { display: none !important; }
     body.nav-active #map {
       display: block !important;
       position: fixed;
@@ -254,7 +255,7 @@
       border-bottom: 1px solid var(--border); flex-shrink: 0;
     }
     .elevation-box.visible { display: block; }
-    .elevation-stats { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .elevation-stats { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
 
     .status-bar {
       padding: 5px 14px; font-size: 11.5px; color: var(--muted);
@@ -314,6 +315,75 @@
     .popup-btn.del { background: var(--danger-soft); border-color: #fca5a5; color: var(--danger); }
 
     #map { flex: 1; height: 100dvh; z-index: 1; }
+
+    /* Plovoucí lišta pro navigaci Z -> Do nad mapou */
+    #mapNavOverlay {
+      display: none;
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 1500;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 8px 10px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.18);
+      max-width: 440px;
+    }
+    body.m-tab-map #mapNavOverlay { display: block; }
+    @media (min-width: 821px) {
+      #mapNavOverlay {
+        display: block;
+        left: 492px;
+        right: auto;
+        width: 390px;
+      }
+    }
+    .map-nav-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    #mapNavOverlay.collapsed .map-nav-body { display: none; }
+    #mapNavOverlay.collapsed .map-nav-head { margin-bottom: 0; }
+    .map-nav-row {
+      display: grid;
+      grid-template-columns: 24px 1fr auto;
+      gap: 5px;
+      align-items: center;
+      margin-bottom: 5px;
+    }
+    .map-nav-row input {
+      padding: 6px 8px;
+      font-size: 12.5px;
+      width: 100%;
+    }
+    .map-nav-row button.pick-btn {
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+    .map-nav-row button.pick-btn.active {
+      background: #fef3c7;
+      border-color: #d97706;
+      color: #92400e;
+    }
+    .map-nav-hint {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #92400e;
+      background: #fef3c7;
+      border-radius: 6px;
+      padding: 4px 8px;
+      margin-bottom: 5px;
+      display: none;
+    }
+    .map-nav-hint.visible { display: block; }
 
     .hint-banner {
       font-size: 12px; font-weight: 600; color: #92400e; background: var(--accent-soft);
@@ -400,11 +470,12 @@
       body.m-tab-map #map { display: block; }
 
       body.m-tab-list aside { display: flex; }
-      body.m-tab-list .m-list { display: block !important; }
-      body.m-tab-list .points-list.m-list { display: flex !important; flex: 1; overflow-y: auto; padding-bottom: 18px; }
       body.m-tab-list .summary-strip.m-list,
       body.m-tab-list .status-bar.m-list { display: flex !important; }
       body.m-tab-list .filter-box.m-list { display: grid !important; }
+      body.m-tab-list .points-list.m-list { display: flex !important; flex: 1; overflow-y: auto; padding-bottom: 18px; }
+      body.m-tab-list .days-strip.visible.m-list { display: flex !important; }
+      body.m-tab-list .elevation-box.visible.m-list { display: block !important; }
 
       body.m-tab-add aside { display: flex; }
       body.m-tab-add .m-add { display: grid !important; }
@@ -528,7 +599,7 @@
       <summary><span>🔗 Odkazy, uzavírky & přístřešky (NO / SE / DK)</span><span>▾</span></summary>
       <div class="box-body" style="display:grid; gap:7px;">
         <div class="btn-row" style="margin-top:0;">
-          <a class="btn-link small" href="https://www.vegvesen.no/trafikk" target="_blank" rel="noopener noreferrer">🇳🇴 Vegvesen</a>
+          <a class="btn-link small" href="https://www.vegvesen.no/trafikk/" target="_blank" rel="noopener noreferrer">🇳🇴 Vegvesen</a>
           <a class="btn-link small" href="https://www.trafikverket.se/trafikinformation/vag/" target="_blank" rel="noopener noreferrer">🇸🇪 Trafikverket</a>
           <a class="btn-link small" href="https://trafikkort.vejdirektoratet.dk/" target="_blank" rel="noopener noreferrer">🇩🇰 Trafikkort</a>
           <a class="btn-link small" href="https://vindskyddskartan.se/" target="_blank" rel="noopener noreferrer">🇸🇪 Vindskydd</a>
@@ -604,7 +675,7 @@
     <div id="elevationBox" class="elevation-box m-pane m-list">
       <div class="elevation-stats">
         <span id="elevSummary">Výškový profil</span>
-        <button type="button" id="btnCloseElevation" class="small" style="padding:1px 6px; font-size:10px;">✕</button>
+        <button type="button" id="btnCloseElevation" class="small" style="padding:3px 8px; font-size:12px;">✕ Zavřít</button>
       </div>
       <canvas id="elevCanvas" width="460" height="80" style="width:100%; height:80px; display:block;"></canvas>
     </div>
@@ -617,6 +688,31 @@
   </aside>
 
   <main id="map"></main>
+
+  <!-- Plovoucí lišta pro navigaci Z -> Do přímo nad mapou -->
+  <div id="mapNavOverlay">
+    <div class="map-nav-head">
+      <span>🧭 Rychlá navigace Z → Do</span>
+      <button type="button" id="btnToggleMapNavOverlay" class="small" style="padding:2px 7px; font-size:11px;">Sbalit ▴</button>
+    </div>
+    <div class="map-nav-body">
+      <div id="mapNavPickHint" class="map-nav-hint">Klepni do mapy pro výběr bodu…</div>
+      <div class="map-nav-row">
+        <span style="font-weight:700; font-size:12px; color:#16a34a;">Z:</span>
+        <input type="text" id="mapNavFromInput" value="Moje poloha" placeholder="Moje poloha / souřadnice / Post Code" />
+        <button type="button" id="btnPickMapNavFrom" class="small pick-btn" title="Vybrat start na mapě">🎯</button>
+      </div>
+      <div class="map-nav-row">
+        <span style="font-weight:700; font-size:12px; color:#dc2626;">Do:</span>
+        <input type="text" id="mapNavToInput" placeholder="Souřadnice / Post Code / místo / bod" />
+        <button type="button" id="btnPickMapNavTo" class="small pick-btn" title="Vybrat cíl na mapě">🎯</button>
+      </div>
+      <div style="display:flex; gap:6px; margin-top:4px;">
+        <button type="button" id="btnMapNavUseGps" class="small" style="padding:5px 8px;">📍 Moje poloha</button>
+        <button type="button" id="btnMapNavGo" class="small green" style="flex:1; justify-content:center;">🚀 Navigovat</button>
+      </div>
+    </div>
+  </div>
 
   <nav class="bottom-nav" id="bottomNav">
     <button type="button" data-mtab="map"><span class="ico">🗺️</span><span>Mapa</span></button>
@@ -680,7 +776,6 @@
       straight:       { label: "Trajekt / přímá čára", color: "#0284c7", dashed: true }
     };
 
-    // Přepínání mobilních záložek
     function setMobileTab(tab) {
       document.body.classList.remove("m-tab-map", "m-tab-list", "m-tab-add", "m-tab-menu");
       document.body.classList.add("m-tab-" + tab);
@@ -822,6 +917,7 @@
 
     let state = loadLocalState();
     let selectedId = null, editingId = null, pickFromMapMode = false, useOsrmRouting = true;
+    let mapNavPickTarget = null; // 'from' | 'to' | null
     let legMetrics = {}, allNavSteps = [], importedTrackCoords = null, currentLayerName = "esri", tempMarker = null;
     let filterType = "all", filterQuery = "", filterScope = "current", customTwoPointLine = null, customTwoPointResult = null;
     let lastCloudTimestamp = state.updatedAt || 0, fuelRangeActive = false;
@@ -942,16 +1038,13 @@
         <div class="popup-card">
           <div class="popup-title">📌 ${escapeHtml(labelText || "Zaměřené místo")}</div>
           <div class="popup-coords-box"><span>${lat.toFixed(6)}, ${lng.toFixed(6)}</span></div>
-          <button type="button" class="popup-nav-cta" data-nav-here="${lat},${lng},${escapeHtml(labelText || "Cíl")}">🚀 Navigovat sem z mojí polohy</button>
+          <button type="button" class="popup-nav-cta" data-nav-here="1">🚀 Navigovat sem z mojí polohy</button>
           <a href="${gUrl}" target="_blank" class="popup-google-cta">🗺️ Otevřít v Mapách Google</a>
         </div>
       `).openPopup();
       tempMarker.on("popupopen", (e) => {
         const navBtn = e.popup.getElement()?.querySelector("[data-nav-here]");
-        if (navBtn) navBtn.onclick = () => {
-          map.closePopup();
-          navigateFromMyLocationTo(lat, lng, labelText || "Cíl");
-        };
+        if (navBtn) navBtn.onclick = () => { map.closePopup(); navigateFromMyLocationTo(lat, lng, labelText || "Cíl"); };
       });
       map.setView([lat, lng], Math.max(map.getZoom(), 14));
       document.getElementById("previewCoordsText").textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
@@ -1152,7 +1245,7 @@
             const p = coords[j + 1]; count++;
             L.marker(p, { icon: L.divIcon({ className: "", html: `<div class="fuel-range-pin">⛽ ~${Math.round(nextTankKm)} km</div>`, iconSize: [0, 0] }) })
               .addTo(fuelRangeLayer)
-              .bindPopup(`<div class="popup-card"><div class="popup-title">⛽ Tankování #${count}</div><p>Zhruba na <strong>${Math.round(nextTankKm)}. km</strong>.</p><button type="button" class="popup-nav-cta" data-nav-here="${p[0]},${p[1]},Tankování #${count}">🚀 Navigovat sem</button><a href="${googleMapsUrl(p[0], p[1])}" target="_blank" class="popup-google-cta">🗺️ Google Mapy</a></div>`)
+              .bindPopup(`<div class="popup-card"><div class="popup-title">⛽ Tankování #${count}</div><p>Zhruba na <strong>${Math.round(nextTankKm)}. km</strong>.</p><button type="button" class="popup-nav-cta" data-nav-here="1">🚀 Navigovat sem</button><a href="${googleMapsUrl(p[0], p[1])}" target="_blank" class="popup-google-cta">🗺️ Google Mapy</a></div>`)
               .on("popupopen", (e) => {
                 const nb = e.popup.getElement()?.querySelector("[data-nav-here]");
                 if (nb) nb.onclick = () => { map.closePopup(); navigateFromMyLocationTo(p[0], p[1], `Tankování #${count}`); };
@@ -1279,13 +1372,7 @@
         const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (!lat || !lon) return;
         const name = el.tags?.name || "Benzínka";
         L.circleMarker([lat, lon], { radius: 7, color: "#fff", fillColor: "#e11d48", weight: 2, fillOpacity: 1 }).addTo(fuelLayer)
-          .bindPopup(`
-            <div class="popup-card">
-              <div class="popup-title">⛽ ${escapeHtml(name)}</div>
-              <button type="button" class="popup-nav-cta" data-fuel-nav="1">🚀 Navigovat sem z mojí polohy</button>
-              <a href="${googleMapsUrl(lat, lon)}" target="_blank" class="popup-google-cta">🗺️ Google Mapy</a>
-            </div>
-          `)
+          .bindPopup(`<div class="popup-card"><div class="popup-title">⛽ ${escapeHtml(name)}</div><button type="button" class="popup-nav-cta" data-fuel-nav="1">🚀 Navigovat sem z mojí polohy</button><a href="${googleMapsUrl(lat, lon)}" target="_blank" class="popup-google-cta">🗺️ Google Mapy</a></div>`)
           .on("popupopen", (e) => {
             const nb = e.popup.getElement()?.querySelector("[data-fuel-nav]");
             if (nb) nb.onclick = () => { map.closePopup(); navigateFromMyLocationTo(lat, lon, name); };
@@ -1475,6 +1562,48 @@
       document.body.classList.remove("nav-active"); setTimeout(() => map.invalidateSize(), 150);
     }
 
+    // Plovoucí lišta nad mapou: Z -> Do
+    function setMapNavPickMode(target) {
+      mapNavPickTarget = (mapNavPickTarget === target) ? null : target;
+      document.getElementById("btnPickMapNavFrom").classList.toggle("active", mapNavPickTarget === "from");
+      document.getElementById("btnPickMapNavTo").classList.toggle("active", mapNavPickTarget === "to");
+      const hint = document.getElementById("mapNavPickHint");
+      if (mapNavPickTarget === "from") { hint.textContent = "Klepni do mapy pro výběr STARTU (Z)…"; hint.classList.add("visible"); }
+      else if (mapNavPickTarget === "to") { hint.textContent = "Klepni do mapy pro výběr CÍLE (Do)…"; hint.classList.add("visible"); }
+      else { hint.classList.remove("visible"); }
+    }
+
+    document.getElementById("btnToggleMapNavOverlay").addEventListener("click", (e) => {
+      const box = document.getElementById("mapNavOverlay");
+      box.classList.toggle("collapsed");
+      e.target.textContent = box.classList.contains("collapsed") ? "Rozbalit ▾" : "Sbalit ▴";
+    });
+    document.getElementById("btnPickMapNavFrom").addEventListener("click", () => setMapNavPickMode("from"));
+    document.getElementById("btnPickMapNavTo").addEventListener("click", () => setMapNavPickMode("to"));
+    document.getElementById("btnMapNavUseGps").addEventListener("click", () => {
+      document.getElementById("mapNavFromInput").value = "Moje poloha";
+    });
+
+    document.getElementById("btnMapNavGo").addEventListener("click", async () => {
+      const fromRaw = document.getElementById("mapNavFromInput").value.trim();
+      const toRaw = document.getElementById("mapNavToInput").value.trim();
+      if (!toRaw) return alert("Zadej cíl (souřadnice, Post Code, místo) nebo ho vyber šipkou na mapě.");
+
+      let startPt = null;
+      if (!fromRaw || fromRaw.toLowerCase().includes("moje poloha") || fromRaw.toLowerCase() === "gps") {
+        try { startPt = await getCurrentGpsOnce(); }
+        catch { return alert("Nepodařilo se získat GPS polohu."); }
+      } else {
+        startPt = await resolveCoordsOrPlusCode(fromRaw);
+        if (!startPt) return alert("Nepodařilo se najít výchozí bod (Z).");
+      }
+
+      const endPt = await resolveCoordsOrPlusCode(toRaw);
+      if (!endPt) return alert("Nepodařilo se najít cílový bod (Do).");
+
+      await navigateFromToCoords(startPt, endPt, toRaw);
+    });
+
     document.getElementById("btnNavNextPoint").addEventListener("click", () => {
       const pts = getPoints();
       if (pts.length < 2) return;
@@ -1626,7 +1755,11 @@
               ev.preventDefault(); ev.stopPropagation();
               const act = btn.dataset.popupAction;
               if (act === "nav-here") { map.closePopup(); navigateFromMyLocationTo(pt.lat, pt.lng, pt.title); }
-              else if (act === "set-start") { document.getElementById("navFromSelect").value = btn.dataset.idx; map.closePopup(); setStatus(`Start (Z) nastaven na: ${pt.title}`); }
+              else if (act === "set-start") {
+                document.getElementById("navFromSelect").value = btn.dataset.idx;
+                document.getElementById("mapNavFromInput").value = `${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}`;
+                map.closePopup(); setStatus(`Start (Z) nastaven na: ${pt.title}`);
+              }
               else if (act === "edit") startEditPoint(btn.dataset.id);
               else if (act === "delete") deletePointById(btn.dataset.id);
             });
@@ -1834,7 +1967,18 @@
       document.getElementById("pickHint").classList.toggle("visible", pickFromMapMode);
       if (pickFromMapMode) setMobileTab("map");
     });
+
     map.on("click", (e) => {
+      if (mapNavPickTarget === "from") {
+        document.getElementById("mapNavFromInput").value = `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
+        setMapNavPickMode(null);
+        return;
+      }
+      if (mapNavPickTarget === "to") {
+        document.getElementById("mapNavToInput").value = `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
+        setMapNavPickMode(null);
+        return;
+      }
       if (!pickFromMapMode) return;
       document.getElementById("coordsInput").value = `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
       showTempPin(e.latlng.lat, e.latlng.lng, document.getElementById("titleInput").value.trim() || "Vybraný bod");
