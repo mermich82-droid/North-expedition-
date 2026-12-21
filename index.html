@@ -293,7 +293,6 @@
     .badge.route-tag { background: #e0f2fe; border-color: #7dd3fc; color: #0369a1; cursor: pointer; }
 
     .point-note { font-size: 12.5px; color: #334155; white-space: pre-wrap; }
-    .point-coords { font-size: 11px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
     .point-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 
     .leg-bar {
@@ -308,10 +307,10 @@
     .popup-cat { display: inline-block; font-size: 11px; font-weight: 600; color: #334155; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 999px; padding: 2px 8px; margin-bottom: 6px; }
     .popup-note { margin: 6px 0; padding: 6px 8px; background: #fffbeb; border-left: 3px solid #f59e0b; border-radius: 4px; font-size: 12px; white-space: pre-wrap; }
     .popup-coords-box { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 8px; margin: 7px 0; font-family: ui-monospace, monospace; font-size: 11.5px; font-weight: 600; }
-    .popup-google-cta { display: flex; align-items: center; justify-content: center; width: 100%; padding: 8px 10px; margin-top: 6px; background: #0284c7; color: #fff !important; border-radius: 8px; font-size: 13px; font-weight: 700; text-decoration: none; }
+    .popup-google-cta { display: flex; align-items: center; justify-content: center; width: 100%; padding: 8px 10px; margin-top: 6px; background: #0284c7; color: #fff !important; border-radius: 8px; font-size: 13px; font-weight: 700; text-decoration: none; border: none; cursor: pointer; }
+    .popup-nav-cta { display: flex; align-items: center; justify-content: center; width: 100%; padding: 8px 10px; margin-top: 6px; background: #16a34a; color: #fff !important; border-radius: 8px; font-size: 13px; font-weight: 700; text-decoration: none; border: none; cursor: pointer; }
     .popup-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
     .popup-btn { flex: 1; justify-content: center; border: 1px solid var(--border-strong); background: var(--panel); color: var(--text); border-radius: 6px; padding: 6px 8px; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
-    .popup-btn.copy { flex: 0 0 auto; padding: 3px 7px; font-size: 11px; background: #fff; }
     .popup-btn.del { background: var(--danger-soft); border-color: #fca5a5; color: var(--danger); }
 
     #map { flex: 1; height: 100dvh; z-index: 1; }
@@ -377,7 +376,7 @@
     .bottom-nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
     .bottom-nav button:hover:not(:disabled) { background: rgba(255,255,255,0.05); }
 
-    /* Mobilní režim jako nativní aplikace */
+    /* Mobilní režim */
     @media (max-width: 820px) {
       .bottom-nav { display: flex; }
       body { display: block; height: 100dvh; overflow: hidden; }
@@ -396,7 +395,6 @@
         display: none;
       }
 
-      /* Výchozí chování sekcí na mobilu – ukážou se jen podle aktivní záložky */
       body .m-pane { display: none !important; }
       body.m-tab-map aside { display: none; }
       body.m-tab-map #map { display: block; }
@@ -435,13 +433,28 @@
     </header>
 
     <div class="top-actions m-pane m-menu">
-      <button id="btnStartNav" class="small green">▶ Navigovat</button>
+      <button id="btnStartNav" class="small green">▶ Navigovat trasu</button>
       <button id="btnAddRouteTab" class="small">+ Nová trasa</button>
       <button id="btnRenameRouteTab" class="small">✏️ Přejmenovat</button>
       <button id="btnDeleteRouteTab" class="small danger">🗑️ Smazat</button>
       <button id="btnSyncCloud" class="small green">☁️ Obnovit</button>
       <button id="btnShareUrl" class="small primary">🔗 Sdílet</button>
     </div>
+
+    <details class="box m-pane m-menu" open>
+      <summary><span>🧭 Navigovat Z → Do</span><span>▾</span></summary>
+      <div class="box-body">
+        <div class="two-point-grid">
+          <select id="navFromSelect"></select>
+          <select id="navToSelect"></select>
+        </div>
+        <div class="btn-row" style="margin-top:0;">
+          <button type="button" id="btnNavUseGps" class="small green" style="flex:1;">📍 Použít moji GPS polohu (Z)</button>
+          <button type="button" id="btnStartCustomNav" class="small primary" style="flex:1;">🚀 Navigovat Z → Do</button>
+        </div>
+        <div id="customNavStatus" class="two-point-result"></div>
+      </div>
+    </details>
 
     <details class="box m-pane m-menu" open>
       <summary><span>⚙️ Mapa, silnice, šotoliny a soubory</span><span>▾</span></summary>
@@ -490,7 +503,7 @@
       </div>
     </details>
 
-    <details class="box m-pane m-menu" open>
+    <details class="box m-pane m-menu">
       <summary><span>⛴️ Úsek mezi 2 body (trajekt / test)</span><span>▾</span></summary>
       <div class="box-body">
         <div class="two-point-grid">
@@ -626,6 +639,7 @@
       <span class="nav-speed-unit">km/h</span>
     </div>
     <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <button class="nav-hud-btn" id="btnNavNextPoint" style="background:#0284c7; border-color:#38bdf8;">⏭️ Další bod</button>
       <button class="nav-hud-btn" id="btnNavWeather" style="background:#0284c7; border-color:#38bdf8;">🌤️</button>
       <button class="nav-hud-btn" id="btnNavRadar" style="background:#2563eb; border-color:#60a5fa;">🌧️</button>
       <button class="nav-hud-btn fuel" id="btnNavFuel">⛽</button>
@@ -813,6 +827,7 @@
     let lastCloudTimestamp = state.updatedAt || 0, fuelRangeActive = false;
     let navWatchId = null, navVoiceEnabled = true, userGpsMarker = null, lastSpokenStepIdx = -1;
     let draggingLegIdx = null, dragPreviewLine = null, dragPreviewMarker = null, dragLastLatLng = null;
+    let directNavLine = null, customNavMode = false, navCurrentTargetIdx = 0;
 
     function getCleanDbEndpoint() {
       const base = String(FIREBASE_DB_URL || "").trim().replace(/\/+$/, "");
@@ -923,7 +938,21 @@
       clearTempPin();
       tempMarker = L.marker([lat, lng], { icon: L.divIcon({ className: "", html: `<div class="temp-pin">📌</div>`, iconSize: [0, 0], iconAnchor: [0, 0] }) }).addTo(map);
       const gUrl = googleMapsUrl(lat, lng);
-      tempMarker.bindPopup(`<div class="popup-card"><div class="popup-title">📌 ${escapeHtml(labelText || "Zaměřené místo")}</div><div class="popup-coords-box"><span>${lat.toFixed(6)}, ${lng.toFixed(6)}</span></div><a href="${gUrl}" target="_blank" class="popup-google-cta">🗺️ Otevřít v Mapách Google</a></div>`).openPopup();
+      tempMarker.bindPopup(`
+        <div class="popup-card">
+          <div class="popup-title">📌 ${escapeHtml(labelText || "Zaměřené místo")}</div>
+          <div class="popup-coords-box"><span>${lat.toFixed(6)}, ${lng.toFixed(6)}</span></div>
+          <button type="button" class="popup-nav-cta" data-nav-here="${lat},${lng},${escapeHtml(labelText || "Cíl")}">🚀 Navigovat sem z mojí polohy</button>
+          <a href="${gUrl}" target="_blank" class="popup-google-cta">🗺️ Otevřít v Mapách Google</a>
+        </div>
+      `).openPopup();
+      tempMarker.on("popupopen", (e) => {
+        const navBtn = e.popup.getElement()?.querySelector("[data-nav-here]");
+        if (navBtn) navBtn.onclick = () => {
+          map.closePopup();
+          navigateFromMyLocationTo(lat, lng, labelText || "Cíl");
+        };
+      });
       map.setView([lat, lng], Math.max(map.getZoom(), 14));
       document.getElementById("previewCoordsText").textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
       document.getElementById("previewGoogleLink").href = gUrl;
@@ -995,17 +1024,34 @@
     }
 
     function populateTwoPointSelectors() {
-      const pts = getPoints(), fromSel = document.getElementById("segFromSelect"), toSel = document.getElementById("segToSelect");
-      const prevFrom = fromSel.value, prevTo = toSel.value; fromSel.innerHTML = ""; toSel.innerHTML = "";
+      const pts = getPoints();
+      const fromSel = document.getElementById("segFromSelect"), toSel = document.getElementById("segToSelect");
+      const navFromSel = document.getElementById("navFromSelect"), navToSel = document.getElementById("navToSelect");
+      const prevFrom = fromSel.value, prevTo = toSel.value;
+      const prevNavFrom = navFromSel.value, prevNavTo = navToSel.value;
+
+      fromSel.innerHTML = ""; toSel.innerHTML = "";
+      navFromSel.innerHTML = `<option value="gps">📍 Moje aktuální GPS poloha</option>`;
+      navToSel.innerHTML = "";
+
       pts.forEach((pt, idx) => {
         const optA = document.createElement("option"); optA.value = String(idx); optA.textContent = `Z: ${idx + 1}. ${pt.title}`; fromSel.appendChild(optA);
         const optB = document.createElement("option"); optB.value = String(idx); optB.textContent = `Do: ${idx + 1}. ${pt.title}`; toSel.appendChild(optB);
+
+        const nOptA = document.createElement("option"); nOptA.value = String(idx); nOptA.textContent = `Z: ${idx + 1}. ${pt.title}`; navFromSel.appendChild(nOptA);
+        const nOptB = document.createElement("option"); nOptB.value = String(idx); nOptB.textContent = `Do: ${idx + 1}. ${pt.title}`; navToSel.appendChild(nOptB);
       });
+
       if (pts.length >= 2) {
         fromSel.value = (prevFrom !== "" && Number(prevFrom) < pts.length) ? prevFrom : String(pts.length - 2);
         toSel.value = (prevTo !== "" && Number(prevTo) < pts.length) ? prevTo : String(pts.length - 1);
       }
+      if (pts.length >= 1) {
+        navFromSel.value = (prevNavFrom === "gps" || (prevNavFrom !== "" && Number(prevNavFrom) < pts.length)) ? prevNavFrom : "gps";
+        navToSel.value = (prevNavTo !== "" && Number(prevNavTo) < pts.length) ? prevNavTo : String(pts.length - 1);
+      }
       document.getElementById("btnCalcTwoPoints").disabled = pts.length < 2;
+      document.getElementById("btnStartCustomNav").disabled = pts.length < 1;
     }
 
     async function queryOsrmWithFallback(a, b, style) {
@@ -1106,7 +1152,11 @@
             const p = coords[j + 1]; count++;
             L.marker(p, { icon: L.divIcon({ className: "", html: `<div class="fuel-range-pin">⛽ ~${Math.round(nextTankKm)} km</div>`, iconSize: [0, 0] }) })
               .addTo(fuelRangeLayer)
-              .bindPopup(`<div class="popup-card"><div class="popup-title">⛽ Tankování #${count}</div><p>Zhruba na <strong>${Math.round(nextTankKm)}. km</strong>.</p><a href="${googleMapsUrl(p[0], p[1])}" target="_blank" class="popup-google-cta">🗺️ Google Mapy</a></div>`);
+              .bindPopup(`<div class="popup-card"><div class="popup-title">⛽ Tankování #${count}</div><p>Zhruba na <strong>${Math.round(nextTankKm)}. km</strong>.</p><button type="button" class="popup-nav-cta" data-nav-here="${p[0]},${p[1]},Tankování #${count}">🚀 Navigovat sem</button><a href="${googleMapsUrl(p[0], p[1])}" target="_blank" class="popup-google-cta">🗺️ Google Mapy</a></div>`)
+              .on("popupopen", (e) => {
+                const nb = e.popup.getElement()?.querySelector("[data-nav-here]");
+                if (nb) nb.onclick = () => { map.closePopup(); navigateFromMyLocationTo(p[0], p[1], `Tankování #${count}`); };
+              });
             nextTankKm += rangeKm;
           }
           distAcc += segKm;
@@ -1200,10 +1250,24 @@
 
     function addPoiMarker(lat, lon, icon, label, name, color, appType, extraHtml = "", noteText = "") {
       const marker = L.circleMarker([lat, lon], { radius: 7, color: "#fff", fillColor: color, weight: 2, fillOpacity: 1 }).addTo(tipsLayer);
-      marker.bindPopup(`<div class="popup-card"><div class="popup-title">${icon} ${escapeHtml(name)}</div><div class="popup-cat">${escapeHtml(label)}</div>${extraHtml}<div class="popup-actions"><button type="button" class="popup-btn tip-add-btn" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">+ Přidat</button><a href="${googleMapsUrl(lat, lon)}" target="_blank" class="popup-btn">🗺️ Google</a></div></div>`);
+      marker.bindPopup(`
+        <div class="popup-card">
+          <div class="popup-title">${icon} ${escapeHtml(name)}</div>
+          <div class="popup-cat">${escapeHtml(label)}</div>
+          ${extraHtml}
+          <button type="button" class="popup-nav-cta tip-nav-btn">🚀 Navigovat sem z mojí polohy</button>
+          <div class="popup-actions">
+            <button type="button" class="popup-btn tip-add-btn" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">+ Přidat do trasy</button>
+            <a href="${googleMapsUrl(lat, lon)}" target="_blank" class="popup-btn">🗺️ Google</a>
+          </div>
+        </div>
+      `);
       marker.on("popupopen", (e) => {
-        const btn = e.popup.getElement()?.querySelector(".tip-add-btn");
-        if (btn) btn.onclick = () => addTipToRoute(name, appType, lat, lon, noteText || label);
+        const el = e.popup.getElement(); if (!el) return;
+        const addBtn = el.querySelector(".tip-add-btn");
+        if (addBtn) addBtn.onclick = () => addTipToRoute(name, appType, lat, lon, noteText || label);
+        const navBtn = el.querySelector(".tip-nav-btn");
+        if (navBtn) navBtn.onclick = () => { map.closePopup(); navigateFromMyLocationTo(lat, lon, name); };
       });
     }
 
@@ -1213,8 +1277,19 @@
       if (!data) return;
       data.elements.forEach(el => {
         const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (!lat || !lon) return;
+        const name = el.tags?.name || "Benzínka";
         L.circleMarker([lat, lon], { radius: 7, color: "#fff", fillColor: "#e11d48", weight: 2, fillOpacity: 1 }).addTo(fuelLayer)
-          .bindPopup(`<div class="popup-card"><div class="popup-title">⛽ ${escapeHtml(el.tags?.name || "Benzínka")}</div><a href="${googleMapsUrl(lat, lon)}" target="_blank" class="popup-google-cta">🗺️ Google Mapy</a></div>`);
+          .bindPopup(`
+            <div class="popup-card">
+              <div class="popup-title">⛽ ${escapeHtml(name)}</div>
+              <button type="button" class="popup-nav-cta" data-fuel-nav="1">🚀 Navigovat sem z mojí polohy</button>
+              <a href="${googleMapsUrl(lat, lon)}" target="_blank" class="popup-google-cta">🗺️ Google Mapy</a>
+            </div>
+          `)
+          .on("popupopen", (e) => {
+            const nb = e.popup.getElement()?.querySelector("[data-fuel-nav]");
+            if (nb) nb.onclick = () => { map.closePopup(); navigateFromMyLocationTo(lat, lon, name); };
+          });
       });
     }
 
@@ -1266,7 +1341,13 @@
         if (el.type === "way" && Array.isArray(el.geometry) && el.geometry.length >= 2) {
           const line = el.geometry.map(pt => [pt.lat, pt.lon]);
           L.polyline(line, { color: "#fff", weight: 7, opacity: 0.85 }).addTo(tipsLayer);
-          L.polyline(line, { color: "#b45309", weight: 4.5, opacity: 1, dashArray: "6, 4" }).addTo(tipsLayer);
+          const gLine = L.polyline(line, { color: "#b45309", weight: 4.5, opacity: 1, dashArray: "6, 4" }).addTo(tipsLayer);
+          const mid = line[Math.floor(line.length / 2)];
+          gLine.bindPopup(`<div class="popup-card"><div class="popup-title">🪨 Šotolina</div><button type="button" class="popup-nav-cta" data-gravel-nav="1">🚀 Navigovat sem z mojí polohy</button></div>`)
+            .on("popupopen", (e) => {
+              const nb = e.popup.getElement()?.querySelector("[data-gravel-nav]");
+              if (nb) nb.onclick = () => { map.closePopup(); navigateFromMyLocationTo(mid[0], mid[1], "Šotolina"); };
+            });
         }
       });
     }
@@ -1316,9 +1397,48 @@
       try { window.speechSynthesis.cancel(); const utt = new SpeechSynthesisUtterance(text); utt.lang = "cs-CZ"; window.speechSynthesis.speak(utt); } catch (e) {}
     }
 
-    function startNavigation() {
-      if (getPoints().length < 2) { alert("Nejdřív naplánuj trasu s alespoň 2 body."); return; }
-      document.body.classList.add("nav-active"); setTimeout(() => map.invalidateSize(), 150); lastSpokenStepIdx = -1;
+    function getCurrentGpsOnce() {
+      return new Promise((resolve, reject) => {
+        if (!("geolocation" in navigator)) return reject(new Error("GPS není podporováno."));
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+          (err) => reject(err),
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
+        );
+      });
+    }
+
+    async function navigateFromToCoords(startPt, endPt, destTitle = "Cíl") {
+      setStatus(`⏳ Počítám navigaci do: ${destTitle}...`);
+      if (directNavLine) { map.removeLayer(directNavLine); directNavLine = null; }
+      const leg = await computeSingleLeg(startPt, endPt, getActiveRoute().defaultLegStyle || "no_motorway");
+      if (!leg || !leg.coords?.length) return alert("Nepodařilo se spočítat trasu.");
+
+      directNavLine = L.polyline(leg.coords, { color: "#16a34a", weight: 6, opacity: 0.95 }).addTo(map);
+      allNavSteps = leg.steps || [];
+      customNavMode = true;
+
+      document.getElementById("navNextDist").textContent = `${leg.km.toFixed(1)} km`;
+      document.getElementById("navNextText").textContent = `Cíl: ${destTitle}`;
+      document.body.classList.add("nav-active");
+      setTimeout(() => map.invalidateSize(), 150);
+      map.fitBounds(directNavLine.getBounds(), { padding: [50, 50] });
+      startGpsWatch();
+    }
+
+    async function navigateFromMyLocationTo(lat, lng, destTitle = "Cíl") {
+      try {
+        setStatus("📍 Zjišťuji tvoji GPS polohu...");
+        const myPos = await getCurrentGpsOnce();
+        await navigateFromToCoords(myPos, { lat: Number(lat), lng: Number(lng) }, destTitle);
+      } catch (e) {
+        alert("Nepodařilo se získat tvoji GPS polohu. Zkontroluj oprávnění v prohlížeči.");
+      }
+    }
+
+    function startGpsWatch() {
+      if (navWatchId !== null) navigator.geolocation.clearWatch(navWatchId);
+      lastSpokenStepIdx = -1;
       if (!("geolocation" in navigator)) return;
       navWatchId = navigator.geolocation.watchPosition(pos => {
         const lat = pos.coords.latitude, lng = pos.coords.longitude;
@@ -1338,10 +1458,59 @@
       }, () => {}, { enableHighAccuracy: true, maximumAge: 1000 });
     }
 
+    function startNavigation() {
+      const pts = getPoints();
+      if (pts.length < 2) { alert("Nejdřív naplánuj trasu s alespoň 2 body."); return; }
+      customNavMode = false;
+      navCurrentTargetIdx = 1;
+      if (directNavLine) { map.removeLayer(directNavLine); directNavLine = null; }
+      document.body.classList.add("nav-active"); setTimeout(() => map.invalidateSize(), 150);
+      startGpsWatch();
+    }
+
     function stopNavigation() {
       if (navWatchId !== null) { navigator.geolocation.clearWatch(navWatchId); navWatchId = null; }
+      if (directNavLine) { map.removeLayer(directNavLine); directNavLine = null; }
+      customNavMode = false;
       document.body.classList.remove("nav-active"); setTimeout(() => map.invalidateSize(), 150);
     }
+
+    document.getElementById("btnNavNextPoint").addEventListener("click", () => {
+      const pts = getPoints();
+      if (pts.length < 2) return;
+      navCurrentTargetIdx = Math.min(navCurrentTargetIdx + 1, pts.length - 1);
+      const target = pts[navCurrentTargetIdx];
+      navigateFromMyLocationTo(target.lat, target.lng, `${navCurrentTargetIdx + 1}. ${target.title}`);
+    });
+
+    document.getElementById("btnNavUseGps").addEventListener("click", async () => {
+      const statusBox = document.getElementById("customNavStatus");
+      statusBox.textContent = "📍 Zjišťuji GPS polohu...";
+      statusBox.classList.add("visible");
+      try {
+        const pos = await getCurrentGpsOnce();
+        document.getElementById("navFromSelect").value = "gps";
+        statusBox.textContent = `✅ GPS nalezena: ${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)}`;
+      } catch {
+        statusBox.textContent = "❌ GPS není dostupná.";
+      }
+    });
+
+    document.getElementById("btnStartCustomNav").addEventListener("click", async () => {
+      const pts = getPoints();
+      const fromVal = document.getElementById("navFromSelect").value;
+      const toIdx = Number(document.getElementById("navToSelect").value);
+      const dest = pts[toIdx];
+      if (!dest) return alert("Vyber cílový bod.");
+
+      if (fromVal === "gps") {
+        await navigateFromMyLocationTo(dest.lat, dest.lng, `${toIdx + 1}. ${dest.title}`);
+      } else {
+        const startPt = pts[Number(fromVal)];
+        if (!startPt) return alert("Vyber startovní bod.");
+        await navigateFromToCoords(startPt, dest, `${toIdx + 1}. ${dest.title}`);
+      }
+    });
 
     function loadCustomLinks() { try { return JSON.parse(localStorage.getItem(CUSTOM_LINKS_KEY) || "[]"); } catch { return []; } }
     function saveCustomLinks(arr) { localStorage.setItem(CUSTOM_LINKS_KEY, JSON.stringify(arr)); }
@@ -1445,8 +1614,9 @@
             <div class="popup-cat">${escapeHtml(info.text)}${pt.isOvernight ? " · 🌙 Nocleh" : ""}</div>
             ${pt.note ? `<div class="popup-note">${escapeHtml(pt.note)}</div>` : ""}
             <div class="popup-coords-box"><span>${coordText}</span></div>
+            <button type="button" class="popup-nav-cta" data-popup-action="nav-here" data-id="${escapeHtml(pt.id)}">🚀 Navigovat sem z mojí polohy</button>
             <a href="${googleMapsUrl(pt.lat, pt.lng)}" target="_blank" class="popup-google-cta">🗺️ Otevřít v Mapách Google</a>
-            ${isCurrentRoute ? `<div class="popup-actions"><button type="button" class="popup-btn" data-popup-action="edit" data-id="${escapeHtml(pt.id)}">✏️ Upravit</button><button type="button" class="popup-btn del" data-popup-action="delete" data-id="${escapeHtml(pt.id)}">🗑️ Smazat</button></div>` : ""}
+            ${isCurrentRoute ? `<div class="popup-actions"><button type="button" class="popup-btn" data-popup-action="set-start" data-idx="${idx}">🟢 Start (Z)</button><button type="button" class="popup-btn" data-popup-action="edit" data-id="${escapeHtml(pt.id)}">✏️ Upravit</button><button type="button" class="popup-btn del" data-popup-action="delete" data-id="${escapeHtml(pt.id)}">🗑️</button></div>` : ""}
           </div>
         `, { maxWidth: 300 });
         marker.on("popupopen", (e) => {
@@ -1454,8 +1624,11 @@
           el.querySelectorAll("[data-popup-action]").forEach((btn) => {
             btn.addEventListener("click", (ev) => {
               ev.preventDefault(); ev.stopPropagation();
-              if (btn.dataset.popupAction === "edit") startEditPoint(btn.dataset.id);
-              if (btn.dataset.popupAction === "delete") deletePointById(btn.dataset.id);
+              const act = btn.dataset.popupAction;
+              if (act === "nav-here") { map.closePopup(); navigateFromMyLocationTo(pt.lat, pt.lng, pt.title); }
+              else if (act === "set-start") { document.getElementById("navFromSelect").value = btn.dataset.idx; map.closePopup(); setStatus(`Start (Z) nastaven na: ${pt.title}`); }
+              else if (act === "edit") startEditPoint(btn.dataset.id);
+              else if (act === "delete") deletePointById(btn.dataset.id);
             });
           });
         });
@@ -1496,6 +1669,7 @@
           </div>
           ${pt.note ? `<div class="point-note">${escapeHtml(pt.note)}</div>` : ""}
           <div class="point-actions">
+            <button class="small green" data-action="nav-here" data-id="${pt.id}">🚀 Sem</button>
             ${isCurrentRoute ? `
               <button class="small" data-action="top" data-id="${pt.id}" title="Až nahoru" ${idx === 0 ? "disabled" : ""}>⤒</button>
               <button class="small" data-action="up" data-id="${pt.id}" title="Nahoru" ${idx === 0 ? "disabled" : ""}>↑</button>
@@ -1584,6 +1758,7 @@
       const action = btn.dataset.action, id = btn.dataset.id, pts = getPoints(), idx = pts.findIndex(p => p.id === id);
       if (idx === -1) return;
       if (action === "focus") { selectedId = id; setMobileTab("map"); map.setView([pts[idx].lat, pts[idx].lng], Math.max(map.getZoom(), 12)); renderMarkers(); }
+      else if (action === "nav-here") navigateFromMyLocationTo(pts[idx].lat, pts[idx].lng, pts[idx].title);
       else if (action === "top" && idx > 0) movePointToIndex(id, 0);
       else if (action === "up" && idx > 0) movePointToIndex(id, idx - 1);
       else if (action === "down" && idx < pts.length - 1) movePointToIndex(id, idx + 1);
