@@ -316,6 +316,26 @@
 
     #map { flex: 1; height: 100dvh; z-index: 1; }
 
+    /* Plovoucí toast upozornění na nový bod */
+    #toastBanner {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #16a34a;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 999px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      z-index: 4000;
+      display: none;
+      max-width: 92vw;
+      text-align: center;
+    }
+    #toastBanner.visible { display: block; }
+
     /* Plovoucí lišta pro navigaci Z -> Do nad mapou */
     #mapNavOverlay {
       display: none;
@@ -494,6 +514,7 @@
   </style>
 </head>
 <body class="m-tab-list">
+  <div id="toastBanner"></div>
   <aside>
     <header class="m-pane m-menu">
       <div>
@@ -753,6 +774,29 @@
     const CLOUD_DOC_PATH = "shared_expedition_v1";
     const CUSTOM_LINKS_KEY = "moto_trasa_custom_links_v1";
 
+    // Nastavení upozornění přes ntfy.sh (změň na svůj vlastní unikátní název kanálu)
+    const NTFY_TOPIC = "north-moto-expedition-tajny-nazev";
+    const NTFY_ENABLED = true;
+
+    function sendNtfyNotification(title, message) {
+      if (!NTFY_ENABLED || !NTFY_TOPIC) return;
+      fetch(`https://ntfy.sh/${encodeURIComponent(NTFY_TOPIC)}`, {
+        method: "POST",
+        headers: { "Title": title, "Priority": "default", "Tags": "motorcycle,pushpin" },
+        body: message
+      }).catch(() => {});
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toastBanner");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("visible");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("visible"), 5000);
+    }
+
     const STORAGE_KEY = "moto_trasa_napady_v24";
     const LEGACY_KEYS = ["moto_trasa_napady_v23","moto_trasa_napady_v22","moto_trasa_napady_v21","moto_trasa_napady_v20"];
 
@@ -917,7 +961,7 @@
 
     let state = loadLocalState();
     let selectedId = null, editingId = null, pickFromMapMode = false, useOsrmRouting = true;
-    let mapNavPickTarget = null; // 'from' | 'to' | null
+    let mapNavPickTarget = null;
     let legMetrics = {}, allNavSteps = [], importedTrackCoords = null, currentLayerName = "esri", tempMarker = null;
     let filterType = "all", filterQuery = "", filterScope = "current", customTwoPointLine = null, customTwoPointResult = null;
     let lastCloudTimestamp = state.updatedAt || 0, fuelRangeActive = false;
@@ -956,9 +1000,24 @@
         if (remote && Array.isArray(remote.routes) && remote.routes.length > 0) {
           const remoteTs = Number(remote.updatedAt || 0);
           if (!silent || remoteTs > lastCloudTimestamp) {
+            const oldCount = state.routes.reduce((s, r) => s + (r.points?.length || 0), 0);
+            const newCount = remote.routes.reduce((s, r) => s + (r.points?.length || 0), 0);
+
             state = remote; lastCloudTimestamp = remoteTs;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(false);
-            if (!silent) setStatus("Načtena nejnovější verze ze sdíleného cloudu.");
+
+            if (silent && newCount > oldCount) {
+              const diff = newCount - oldCount;
+              const msg = `🔔 Někdo přidal ${diff} nový/é bod(y) do mapy!`;
+              setStatus(msg);
+              showToast(msg);
+              if (navigator.vibrate) navigator.vibrate([120, 80, 120]);
+              if ("Notification" in window && Notification.permission === "granted") {
+                new Notification("North Expedition", { body: msg });
+              }
+            } else if (!silent) {
+              setStatus("Načtena nejnovější verze ze sdíleného cloudu.");
+            }
           }
           updateCloudBadge("☁️ Cloud aktivní", true); return true;
         } else {
@@ -1338,6 +1397,7 @@
       const active = getActiveRoute();
       const newPt = { id: "p_" + Date.now(), title, type, legStyle: active.defaultLegStyle || "no_motorway", lat: Number(lat), lng: Number(lng), note: note || "", isOvernight: false };
       setPoints([...active.points, newPt]); selectedId = newPt.id; map.closePopup(); renderAll(true);
+      sendNtfyNotification("Nový bod v North Expedition", `Přidáno do ${active.name}: ${title}`);
       setStatus(`✅ Přidáno: ${title}`);
     }
 
@@ -1562,7 +1622,6 @@
       document.body.classList.remove("nav-active"); setTimeout(() => map.invalidateSize(), 150);
     }
 
-    // Plovoucí lišta nad mapou: Z -> Do
     function setMapNavPickMode(target) {
       mapNavPickTarget = (mapNavPickTarget === target) ? null : target;
       document.getElementById("btnPickMapNavFrom").classList.toggle("active", mapNavPickTarget === "from");
@@ -1929,8 +1988,15 @@
       const note = document.getElementById("noteInput").value.trim(), isOvernight = document.getElementById("overnightInput").checked;
       if (!title || !coords) return alert("Zadej platný název a souřadnice.");
       const active = getActiveRoute(), pts = active.points;
-      if (editingId) { setPoints(pts.map(p => p.id === editingId ? { ...p, title, type, lat: coords.lat, lng: coords.lng, note, isOvernight } : p)); selectedId = editingId; }
-      else { const newPt = { id: "p_" + Date.now(), title, type, legStyle: active.defaultLegStyle || "no_motorway", lat: coords.lat, lng: coords.lng, note, isOvernight }; setPoints([...pts, newPt]); selectedId = newPt.id; }
+      if (editingId) {
+        setPoints(pts.map(p => p.id === editingId ? { ...p, title, type, lat: coords.lat, lng: coords.lng, note, isOvernight } : p));
+        selectedId = editingId;
+      } else {
+        const newPt = { id: "p_" + Date.now(), title, type, legStyle: active.defaultLegStyle || "no_motorway", lat: coords.lat, lng: coords.lng, note, isOvernight };
+        setPoints([...pts, newPt]);
+        selectedId = newPt.id;
+        sendNtfyNotification("Nový bod v North Expedition", `Přidáno do ${active.name}: ${title}`);
+      }
       resetForm(); renderAll(true); setMobileTab("list");
     });
 
