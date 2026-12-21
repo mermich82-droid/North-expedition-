@@ -210,7 +210,7 @@
     }
     .fuel-range-row input { width: 68px; padding: 3px 6px; font-size: 12px; }
 
-    .two-point-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+    .two-point-grid { display: grid; grid-template-columns: 1fr; gap: 6px; margin-bottom: 6px; }
     .two-point-result {
       font-size: 12px; font-weight: 600; color: #78350f;
       background: #fef3c7; border: 1px solid #fde68a; border-radius: 6px;
@@ -372,6 +372,7 @@
 
     <div style="padding:6px 14px; background:#fff; border-bottom:1px solid var(--border); display:flex; gap:5px; flex-wrap:wrap; flex-shrink:0;">
       <button id="btnStartNav" class="small green" title="Spustit živou GPS navigaci">▶ Navigovat</button>
+      <button id="btnShowAllPoints" class="small primary" title="Sbalí menu a ukáže seznam všech bodů">📋 Všechny body</button>
       <button id="btnAddRouteTab" class="small">+ Nová trasa</button>
       <button id="btnRenameRouteTab" class="small">✏️ Přejmenovat</button>
       <button id="btnDeleteRouteTab" class="small danger">🗑️ Smazat</button>
@@ -1680,8 +1681,9 @@
           <div class="point-coords">${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}</div>
           <div class="point-actions">
             ${isCurrentRoute ? `
-              <button class="small" data-action="up" data-id="${pt.id}" ${idx === 0 ? "disabled" : ""}>↑</button>
-              <button class="small" data-action="down" data-id="${pt.id}" ${idx === totalInRoute - 1 ? "disabled" : ""}>↓</button>
+              <button class="small" data-action="top" data-id="${pt.id}" title="Přesunout úplně nahoru" ${idx === 0 ? "disabled" : ""}>⤒</button>
+              <button class="small" data-action="up" data-id="${pt.id}" title="Posunout o 1 nahoru" ${idx === 0 ? "disabled" : ""}>↑</button>
+              <button class="small" data-action="down" data-id="${pt.id}" title="Posunout o 1 dolů" ${idx === totalInRoute - 1 ? "disabled" : ""}>↓</button>
               <button class="small" data-action="toggle-night" data-id="${pt.id}">${pt.isOvernight ? "☀️ Zrušit noc" : "🌙 Nocleh"}</button>
               <button class="small" data-action="edit" data-id="${pt.id}">Upravit</button>
               <button class="small danger" data-action="delete" data-id="${pt.id}">Smazat</button>
@@ -1753,6 +1755,16 @@
     document.getElementById("btnClearFuelRange").addEventListener("click", clearFuelRangeMarkers);
     document.getElementById("btnToggleVoice").addEventListener("click", (e) => { navVoiceEnabled = !navVoiceEnabled; e.target.textContent = navVoiceEnabled ? "🔊" : "🔇"; });
 
+    document.getElementById("btnShowAllPoints").addEventListener("click", () => {
+      setMobileMapMode(false);
+      document.querySelectorAll("details.box").forEach(d => d.open = false);
+      filterType = "all";
+      filterQuery = "";
+      document.getElementById("filterTextInput").value = "";
+      applyFilterView();
+      document.getElementById("pointsList").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
     document.getElementById("btnSyncCloud").addEventListener("click", async () => { await pullStateFromCloud(false); });
     document.getElementById("btnShareUrl").addEventListener("click", async () => {
       const shareUrl = window.location.href.split("#")[0];
@@ -1774,7 +1786,8 @@
       if (action === "focus") {
         if (routeId !== getActiveRoute().id) switchToRouteAndFocusPoint(routeId, id);
         else { setMobileMapMode(true); map.setView([pts[idx].lat, pts[idx].lng], Math.max(map.getZoom(), 12)); selectPointAndShowFirst(id); }
-      } else if (action === "up" && idx > 0) movePointToIndex(id, idx - 1);
+      } else if (action === "top" && idx > 0) movePointToIndex(id, 0);
+      else if (action === "up" && idx > 0) movePointToIndex(id, idx - 1);
       else if (action === "down" && idx < pts.length - 1) movePointToIndex(id, idx + 1);
       else if (action === "toggle-night") { pts[idx].isOvernight = !pts[idx].isOvernight; saveState(true); renderList(); renderMarkers(); updateDaysStrip(); }
       else if (action === "edit") startEditPoint(id);
