@@ -597,7 +597,6 @@
       straight:       { label: "Trajekt / přímá čára", color: "#0284c7", dashed: true }
     };
 
-    // Haversine distance in meters
     function distMeters(lat1, lng1, lat2, lng2) {
       const R = 6371000, rad = Math.PI / 180;
       const dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
@@ -629,7 +628,6 @@
       return null;
     }
 
-    // Plus Code decoder
     const OLC_ALPHABET = "23456789CFGHJMPQRVWX", OLC_SEPARATOR = "+", OLC_PADDING = "0", OLC_PAIR_CODE_LENGTH = 10;
     function olcValid(code) {
       if (!code || typeof code !== "string") return false;
@@ -770,6 +768,46 @@
       });
       map.on("mouseenter", "tips-lines-layer", () => { map.getCanvas().style.cursor = "pointer"; });
       map.on("mouseleave", "tips-lines-layer", () => { map.getCanvas().style.cursor = ""; });
+
+      // Kliknutí na jakýkoli vestavěný POI symbol z podkladu OpenFreeMap (foťák, kemp, benzínka, obchod…)
+      const poiLayerIds = (map.getStyle()?.layers || [])
+        .filter(l => l.type === "symbol" && /poi|place/i.test(l.id))
+        .map(l => l.id)
+        .filter(id => !/continent|country|state|city|town|village/i.test(id));
+
+      poiLayerIds.forEach(layerId => {
+        map.on("click", layerId, (e) => {
+          const f = e.features?.[0]; if (!f) return;
+          const p = f.properties || {};
+          const name = p.name || p["name:cs"] || p["name:en"] || p.class || p.subclass || "Zajímavé místo";
+          const sub = p.subclass || p.class || "Místo z mapy";
+          const { lat, lng } = e.lngLat;
+
+          let appType = "road";
+          if (/camp|shelter|caravan|hotel|hostel/i.test(sub)) appType = "camping";
+          else if (/restaurant|cafe|fast_food|bar|pub|food|bakery/i.test(sub)) appType = "food";
+          else if (/museum|monument|castle|ruins|fort|memorial/i.test(sub)) appType = "bunker";
+
+          showPopup(lat, lng, `
+            <div class="popup-card">
+              <div class="popup-title">📍 ${escapeHtml(name)}</div>
+              <div class="popup-cat">${escapeHtml(sub)}</div>
+              <button type="button" class="popup-nav-cta" data-basemap-nav="1">🚀 Navigovat sem z mojí polohy</button>
+              <div class="popup-actions">
+                <button type="button" class="popup-btn" data-basemap-add="1" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">+ Přidat do trasy</button>
+                <a href="${googleMapsUrl(lat, lng)}" target="_blank" class="popup-btn">🗺️ Google</a>
+              </div>
+            </div>
+          `, (root) => {
+            const nb = root.querySelector("[data-basemap-nav]");
+            if (nb) nb.onclick = () => { closeActivePopup(); navigateFromMyLocationTo(lat, lng, name); };
+            const ab = root.querySelector("[data-basemap-add]");
+            if (ab) ab.onclick = () => addTipToRoute(name, appType, lat, lng, sub);
+          });
+        });
+        map.on("mouseenter", layerId, () => { map.getCanvas().style.cursor = "pointer"; });
+        map.on("mouseleave", layerId, () => { map.getCanvas().style.cursor = ""; });
+      });
     }
 
     map.on("style.load", () => {
