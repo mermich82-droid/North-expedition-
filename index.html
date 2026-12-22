@@ -8,8 +8,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="North Moto" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>North Expedition – Moto Mapa</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <title>North Expedition – MapLibre 3D</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
   <style>
     :root {
       --bg: #eef2f6;
@@ -76,158 +76,51 @@
       gap: 8px;
       flex-shrink: 0;
     }
-
     header h1 { margin: 0; font-size: 16px; }
     header .sub { font-size: 11px; color: var(--muted); }
 
-    .tabs-bar {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 2px;
-      flex: 1;
-      justify-content: flex-end;
-    }
+    .tabs-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; flex: 1; justify-content: flex-end; }
+    .route-tab { white-space: nowrap; padding: 5px 10px; font-size: 12px; font-weight: 600; border-radius: 7px; background: var(--card); border: 1px solid var(--border-strong); color: var(--text); cursor: pointer; }
+    .route-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-    .route-tab {
-      white-space: nowrap;
-      padding: 5px 10px;
-      font-size: 12px;
-      font-weight: 600;
-      border-radius: 7px;
-      background: var(--card);
-      border: 1px solid var(--border-strong);
-      color: var(--text);
-      cursor: pointer;
-    }
+    .top-actions { padding: 6px 14px; background: #fff; border-bottom: 1px solid var(--border); display: flex; gap: 5px; flex-wrap: wrap; flex-shrink: 0; }
 
-    .route-tab.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
-    }
-
-    .top-actions {
-      padding: 6px 14px;
-      background: #fff;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      gap: 5px;
-      flex-wrap: wrap;
-      flex-shrink: 0;
-    }
-
-    details.box {
-      border-bottom: 1px solid var(--border);
-      background: var(--panel);
-      flex-shrink: 0;
-    }
-
-    details.box > summary {
-      list-style: none;
-      cursor: pointer;
-      padding: 9px 14px;
-      font-size: 11.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      user-select: none;
-    }
+    details.box { border-bottom: 1px solid var(--border); background: var(--panel); flex-shrink: 0; }
+    details.box > summary { list-style: none; cursor: pointer; padding: 9px 14px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); display: flex; justify-content: space-between; align-items: center; user-select: none; }
     details.box > summary::-webkit-details-marker { display: none; }
     details.box > summary:hover { background: var(--subtle); }
-
-    .box-body {
-      padding: 8px 14px 12px 14px;
-      border-top: 1px solid #e2e8f0;
-    }
+    .box-body { padding: 8px 14px 12px 14px; border-top: 1px solid #e2e8f0; }
 
     .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 
     button, select, input, textarea, a.btn-link {
-      font-family: inherit;
-      font-size: 13px;
-      color: var(--text);
-      background: var(--card);
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      padding: 6px 10px;
-      text-decoration: none;
+      font-family: inherit; font-size: 13px; color: var(--text); background: var(--card);
+      border: 1px solid var(--border-strong); border-radius: 8px; padding: 6px 10px; text-decoration: none;
     }
-
-    button, a.btn-link {
-      cursor: pointer;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
+    button, a.btn-link { cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
     button:hover:not(:disabled), a.btn-link:hover { background: var(--subtle); }
     button:disabled { opacity: 0.4; cursor: not-allowed; }
-
     button.primary { background: var(--primary); color: #fff; border-color: var(--primary); justify-content: center; }
     button.primary:hover:not(:disabled) { background: var(--primary-hover); }
-
     button.green { background: var(--green); color: #fff; border-color: var(--green); }
     button.green:hover:not(:disabled) { background: var(--green-hover); }
-
     button.active-mode { background: #e0f2fe; border-color: var(--primary); color: #0369a1; }
     button.small, a.btn-link.small { padding: 5px 9px; font-size: 12px; }
     button.danger { background: var(--danger-soft); border-color: #fca5a5; color: var(--danger); }
 
-    .form-box {
-      background: var(--card);
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
-      display: grid;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
+    .form-box { background: var(--card); padding: 12px 14px; border-bottom: 1px solid var(--border); display: grid; gap: 8px; flex-shrink: 0; }
     .form-row { display: grid; grid-template-columns: 1fr 1.3fr auto; gap: 6px; }
-
-    .preview-bar {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 6px 9px;
-      border-radius: 7px;
-      background: #ecfdf5;
-      border: 1px solid #86efac;
-      font-size: 12px;
-      color: #14532d;
-    }
+    .preview-bar { display: none; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 9px; border-radius: 7px; background: #ecfdf5; border: 1px solid #86efac; font-size: 12px; color: #14532d; }
     .preview-bar.visible { display: flex; }
-
     textarea { resize: vertical; min-height: 44px; }
 
-    .fuel-range-row {
-      display: flex; align-items: center; gap: 6px; margin-top: 8px; padding-top: 8px;
-      border-top: 1px dashed var(--border); font-size: 12px; flex-wrap: wrap;
-    }
+    .fuel-range-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 12px; flex-wrap: wrap; }
     .fuel-range-row input { width: 72px; padding: 4px 6px; }
-
     .two-point-grid { display: grid; grid-template-columns: 1fr; gap: 6px; margin-bottom: 6px; }
-    .two-point-result {
-      font-size: 12.5px; font-weight: 600; color: #78350f;
-      background: #fef3c7; border: 1px solid #fde68a; border-radius: 7px;
-      padding: 6px 9px; margin-top: 6px; display: none;
-    }
+    .two-point-result { font-size: 12.5px; font-weight: 600; color: #78350f; background: #fef3c7; border: 1px solid #fde68a; border-radius: 7px; padding: 6px 9px; margin-top: 6px; display: none; }
     .two-point-result.visible { display: block; }
 
-    .filter-box {
-      background: var(--subtle);
-      padding: 9px 14px;
-      border-bottom: 1px solid var(--border);
-      display: grid;
-      gap: 6px;
-      flex-shrink: 0;
-    }
+    .filter-box { background: var(--subtle); padding: 9px 14px; border-bottom: 1px solid var(--border); display: grid; gap: 6px; flex-shrink: 0; }
     .filter-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .scope-toggle { display: inline-flex; border-radius: 7px; overflow: hidden; border: 1px solid var(--border-strong); background: var(--card); }
     .scope-btn { border: none; border-radius: 0; padding: 4px 9px; font-size: 11.5px; background: transparent; color: var(--muted); }
@@ -237,46 +130,20 @@
     .chip { white-space: nowrap; padding: 4px 10px; font-size: 11.5px; border-radius: 999px; background: var(--card); border: 1px solid var(--border-strong); }
     .chip.active { background: #0f172a; color: #fff; border-color: #0f172a; }
 
-    .summary-strip {
-      padding: 6px 14px; font-size: 12px; font-weight: 700;
-      background: #e2e8f0; border-bottom: 1px solid var(--border);
-      display: flex; justify-content: space-between; gap: 8px; flex-shrink: 0;
-    }
-
-    .days-strip {
-      padding: 5px 14px; font-size: 11.5px; font-weight: 600; color: #0369a1;
-      background: #e0f2fe; border-bottom: 1px solid #bae6fd;
-      display: none; flex-wrap: wrap; gap: 6px; flex-shrink: 0;
-    }
+    .summary-strip { padding: 6px 14px; font-size: 12px; font-weight: 700; background: #e2e8f0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; flex-shrink: 0; }
+    .days-strip { padding: 5px 14px; font-size: 11.5px; font-weight: 600; color: #0369a1; background: #e0f2fe; border-bottom: 1px solid #bae6fd; display: none; flex-wrap: wrap; gap: 6px; flex-shrink: 0; }
     .days-strip.visible { display: flex; }
 
-    .elevation-box {
-      display: none; padding: 8px 14px; background: #fff;
-      border-bottom: 1px solid var(--border); flex-shrink: 0;
-    }
+    .elevation-box { display: none; padding: 8px 14px; background: #fff; border-bottom: 1px solid var(--border); flex-shrink: 0; }
     .elevation-box.visible { display: block; }
     .elevation-stats { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
 
-    .status-bar {
-      padding: 5px 14px; font-size: 11.5px; color: var(--muted);
-      background: var(--card); border-bottom: 1px solid var(--border);
-      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-shrink: 0;
-    }
-
+    .status-bar { padding: 5px 14px; font-size: 11.5px; color: var(--muted); background: var(--card); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-shrink: 0; }
     .cloud-pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #dcfce7; color: #166534; white-space: nowrap; }
     .cloud-pill.offline { background: #fef3c7; color: #92400e; }
 
-    .points-list {
-      flex: 1; overflow-y: auto; padding: 10px 12px;
-      display: flex; flex-direction: column; gap: 9px; background: var(--bg);
-      -webkit-overflow-scrolling: touch;
-    }
-
-    .point-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 11px 12px; display: flex; flex-direction: column; gap: 6px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
-    }
+    .points-list { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 9px; background: var(--bg); -webkit-overflow-scrolling: touch; }
+    .point-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); }
     .point-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
     .point-card.overnight { border-left: 4px solid #6366f1; }
     .point-card.other-route { border-left: 4px solid var(--primary); }
@@ -284,26 +151,18 @@
     .point-top-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
     .point-title { font-weight: 700; font-size: 14.5px; cursor: pointer; line-height: 1.25; }
     .point-title:hover { color: var(--primary); }
-
     .pos-jump { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
     .pos-select { padding: 3px 6px; font-size: 12px; font-weight: 700; border-radius: 6px; }
-
     .badges-row { display: flex; flex-wrap: wrap; gap: 5px; }
     .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600; background: var(--subtle); border: 1px solid var(--border); }
     .badge.overnight-badge { background: #e0e7ff; border-color: #a5b4fc; color: #3730a3; }
     .badge.route-tag { background: #e0f2fe; border-color: #7dd3fc; color: #0369a1; cursor: pointer; }
-
     .point-note { font-size: 12.5px; color: #334155; white-space: pre-wrap; }
     .point-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-
-    .leg-bar {
-      margin-top: 4px; padding-top: 7px; border-top: 1px dashed var(--border);
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 6px; font-size: 12px; color: var(--muted);
-    }
+    .leg-bar { margin-top: 4px; padding-top: 7px; border-top: 1px dashed var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--muted); }
     .leg-meta { color: #92400e; background: var(--accent-soft); padding: 3px 8px; border-radius: 6px; font-weight: 700; }
 
-    .popup-card { color: #0f172a; min-width: 220px; max-width: 280px; }
+    .popup-card { color: #0f172a; min-width: 215px; max-width: 265px; font-family: system-ui, -apple-system, sans-serif; }
     .popup-title { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
     .popup-cat { display: inline-block; font-size: 11px; font-weight: 600; color: #334155; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 999px; padding: 2px 8px; margin-bottom: 6px; }
     .popup-note { margin: 6px 0; padding: 6px 8px; background: #fffbeb; border-left: 3px solid #f59e0b; border-radius: 4px; font-size: 12px; white-space: pre-wrap; }
@@ -316,182 +175,97 @@
 
     #map { flex: 1; height: 100dvh; z-index: 1; }
 
-    /* Plovoucí toast upozornění na nový bod */
     #toastBanner {
-      position: fixed;
-      top: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #16a34a;
-      color: #fff;
-      font-size: 13px;
-      font-weight: 700;
-      padding: 10px 16px;
-      border-radius: 999px;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
-      z-index: 4000;
-      display: none;
-      max-width: 92vw;
-      text-align: center;
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      background: #16a34a; color: #fff; font-size: 13px; font-weight: 700;
+      padding: 10px 16px; border-radius: 999px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      z-index: 4000; display: none; max-width: 92vw; text-align: center;
     }
     #toastBanner.visible { display: block; }
 
-    /* Plovoucí lišta pro navigaci Z -> Do nad mapou */
     #mapNavOverlay {
-      display: none;
-      position: fixed;
-      top: 10px;
-      left: 10px;
-      right: 10px;
-      z-index: 1500;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(8px);
-      border: 1px solid var(--border-strong);
-      border-radius: 12px;
-      padding: 8px 10px;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.18);
-      max-width: 440px;
+      display: none; position: fixed; top: 10px; left: 10px; right: 10px; z-index: 1500;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px);
+      border: 1px solid var(--border-strong); border-radius: 12px; padding: 8px 10px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.18); max-width: 440px;
     }
     body.m-tab-map #mapNavOverlay { display: block; }
     @media (min-width: 821px) {
-      #mapNavOverlay {
-        display: block;
-        left: 492px;
-        right: auto;
-        width: 390px;
-      }
+      #mapNavOverlay { display: block; left: 492px; right: auto; width: 390px; }
     }
-    .map-nav-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text);
-      margin-bottom: 6px;
-    }
+    .map-nav-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
     #mapNavOverlay.collapsed .map-nav-body { display: none; }
     #mapNavOverlay.collapsed .map-nav-head { margin-bottom: 0; }
-    .map-nav-row {
-      display: grid;
-      grid-template-columns: 24px 1fr auto;
-      gap: 5px;
-      align-items: center;
-      margin-bottom: 5px;
-    }
-    .map-nav-row input {
-      padding: 6px 8px;
-      font-size: 12.5px;
-      width: 100%;
-    }
-    .map-nav-row button.pick-btn {
-      padding: 6px 8px;
-      font-size: 12px;
-    }
-    .map-nav-row button.pick-btn.active {
-      background: #fef3c7;
-      border-color: #d97706;
-      color: #92400e;
-    }
-    .map-nav-hint {
-      font-size: 11.5px;
-      font-weight: 600;
-      color: #92400e;
-      background: #fef3c7;
-      border-radius: 6px;
-      padding: 4px 8px;
-      margin-bottom: 5px;
-      display: none;
-    }
+    .map-nav-row { display: grid; grid-template-columns: 24px 1fr auto; gap: 5px; align-items: center; margin-bottom: 5px; }
+    .map-nav-row input { padding: 6px 8px; font-size: 12.5px; width: 100%; }
+    .map-nav-row button.pick-btn { padding: 6px 8px; font-size: 12px; }
+    .map-nav-row button.pick-btn.active { background: #fef3c7; border-color: #d97706; color: #92400e; }
+    .map-nav-hint { font-size: 11.5px; font-weight: 600; color: #92400e; background: #fef3c7; border-radius: 6px; padding: 4px 8px; margin-bottom: 5px; display: none; }
     .map-nav-hint.visible { display: block; }
 
-    .hint-banner {
-      font-size: 12px; font-weight: 600; color: #92400e; background: var(--accent-soft);
-      border: 1px solid #f59e0b; padding: 7px 12px; margin: 6px 14px 0 14px;
-      border-radius: 8px; display: none; flex-shrink: 0;
-    }
+    .hint-banner { font-size: 12px; font-weight: 600; color: #92400e; background: var(--accent-soft); border: 1px solid #f59e0b; padding: 7px 12px; margin: 6px 14px 0 14px; border-radius: 8px; display: none; flex-shrink: 0; }
     .hint-banner.visible { display: block; }
 
-    .moto-pin { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35); transform: translate(-15px, -15px); }
-    .moto-pin.selected { width: 36px; height: 36px; font-size: 17px; border: 3px solid #0f172a; transform: translate(-18px, -18px); z-index: 1000 !important; }
-    .temp-pin { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 17px; background: var(--green); color: #fff; border: 3px solid #fff; box-shadow: 0 3px 10px rgba(21, 128, 61, 0.65); transform: translate(-17px, -17px); z-index: 1100 !important; }
-    .fuel-range-pin { background: #dc2626; color: #fff; border: 2px solid #fff; border-radius: 999px; font-size: 10.5px; font-weight: 700; padding: 2px 6px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.35); transform: translate(-50%, -50%); }
+    .moto-pin { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35); cursor: pointer; }
+    .moto-pin.selected { width: 36px; height: 36px; font-size: 17px; border: 3px solid #0f172a; }
+    .temp-pin { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 17px; background: var(--green); color: #fff; border: 3px solid #fff; box-shadow: 0 3px 10px rgba(21, 128, 61, 0.65); }
+    .gps-pin { width: 22px; height: 22px; border-radius: 50%; background: #0284c7; border: 3px solid #fff; box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.3); }
+    .fuel-range-pin { background: #dc2626; color: #fff; border: 2px solid #fff; border-radius: 999px; font-size: 10.5px; font-weight: 700; padding: 2px 6px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.35); cursor: pointer; }
+    .poi-dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.4); cursor: pointer; }
 
+    /* Navigační HUD – na výšku kompaktní, naležato jako Google Mapy */
     #navTopHud, #navBottomHud {
-      display: none; position: fixed; left: 12px; right: 12px; z-index: 2000;
-      background: rgba(15, 23, 42, 0.94); color: #fff; border-radius: 14px;
-      padding: 12px 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); backdrop-filter: blur(8px);
+      display: none; position: fixed; left: 10px; right: 10px; z-index: 2000;
+      background: rgba(15, 23, 42, 0.92); color: #fff; border-radius: 12px;
+      padding: 8px 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); backdrop-filter: blur(8px);
     }
-    body.nav-active #navTopHud { display: flex; top: 12px; align-items: center; justify-content: space-between; gap: 12px; }
-    body.nav-active #navBottomHud { display: flex; bottom: 16px; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .nav-maneuver-dist { font-size: 24px; font-weight: 800; color: #facc15; line-height: 1.1; }
-    .nav-maneuver-text { font-size: 15px; font-weight: 600; color: #f8fafc; }
-    .nav-speed-box { display: flex; flex-direction: column; align-items: center; min-width: 68px; }
-    .nav-speed-val { font-size: 26px; font-weight: 800; color: #38bdf8; line-height: 1; }
-    .nav-speed-unit { font-size: 11px; color: #94a3b8; }
-    .nav-hud-btn { background: #1e293b; color: #fff; border: 1px solid #475569; padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    body.nav-active #navTopHud { display: flex; top: 8px; align-items: center; justify-content: space-between; gap: 10px; }
+    body.nav-active #navBottomHud { display: flex; bottom: 8px; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; }
+    .nav-maneuver-dist { font-size: 20px; font-weight: 800; color: #facc15; line-height: 1.05; }
+    .nav-maneuver-text { font-size: 13px; font-weight: 600; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60vw; }
+    .nav-speed-box { display: flex; flex-direction: column; align-items: center; min-width: 48px; }
+    .nav-speed-val { font-size: 22px; font-weight: 800; color: #38bdf8; line-height: 1; }
+    .nav-speed-unit { font-size: 10px; color: #94a3b8; }
+    .nav-hud-btn { background: #1e293b; color: #fff; border: 1px solid #475569; padding: 6px 9px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
     .nav-hud-btn.exit { background: #dc2626; border-color: #ef4444; }
     .nav-hud-btn.fuel { background: #d97706; border-color: #f59e0b; }
 
-    /* Spodní navigační lišta (jen pro mobil) */
+    @media (max-height: 520px) and (orientation: landscape) {
+      body.nav-active #navTopHud { top: 8px; left: 8px; right: auto; width: 225px; flex-direction: column; align-items: flex-start; padding: 8px 10px; }
+      body.nav-active #navTopHud .nav-maneuver-text { white-space: normal; max-width: 100%; font-size: 12.5px; }
+      body.nav-active #navBottomHud { bottom: 8px; left: 8px; right: auto; width: 225px; flex-direction: column; align-items: stretch; padding: 8px 10px; gap: 6px; }
+      body.nav-active #navBottomHud > div:last-child { display: flex; flex-wrap: wrap; gap: 4px; }
+      body.nav-active #navBottomHud .nav-hud-btn { padding: 5px 7px; font-size: 11px; }
+      body.nav-active .nav-speed-box { flex-direction: row; gap: 6px; align-items: baseline; }
+    }
+
     .bottom-nav {
-      display: none;
-      position: fixed;
-      left: 0; right: 0; bottom: 0;
+      display: none; position: fixed; left: 0; right: 0; bottom: 0;
       height: calc(var(--nav-h) + env(safe-area-inset-bottom));
       padding-bottom: env(safe-area-inset-bottom);
-      background: #0f172a;
-      border-top: 1px solid #334155;
-      z-index: 3000;
-      justify-content: space-around;
-      align-items: center;
+      background: #0f172a; border-top: 1px solid #334155; z-index: 3000;
+      justify-content: space-around; align-items: center;
     }
     .bottom-nav button {
-      flex: 1;
-      height: var(--nav-h);
-      background: transparent;
-      border: none;
-      border-radius: 0;
-      color: #94a3b8;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      font-size: 11px;
-      font-weight: 600;
-      padding: 0;
+      flex: 1; height: var(--nav-h); background: transparent; border: none; border-radius: 0;
+      color: #94a3b8; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; font-size: 11px; font-weight: 600; padding: 0;
     }
     .bottom-nav button .ico { font-size: 20px; line-height: 1; }
     .bottom-nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
-    .bottom-nav button:hover:not(:disabled) { background: rgba(255,255,255,0.05); }
 
-    /* Mobilní režim */
     @media (max-width: 820px) {
       .bottom-nav { display: flex; }
       body { display: block; height: 100dvh; overflow: hidden; }
-      aside {
-        width: 100%; min-width: 0; max-width: none;
-        height: calc(100dvh - var(--nav-h) - env(safe-area-inset-bottom));
-        border-right: none;
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-      }
-      #map {
-        position: fixed;
-        top: 0; left: 0; right: 0;
-        height: calc(100dvh - var(--nav-h) - env(safe-area-inset-bottom));
-        width: 100%;
-        display: none;
-      }
+      aside { width: 100%; min-width: 0; max-width: none; height: calc(100dvh - var(--nav-h) - env(safe-area-inset-bottom)); border-right: none; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+      #map { position: fixed; top: 0; left: 0; right: 0; height: calc(100dvh - var(--nav-h) - env(safe-area-inset-bottom)); width: 100%; display: none; }
 
       body .m-pane { display: none !important; }
       body.m-tab-map aside { display: none; }
       body.m-tab-map #map { display: block; }
 
       body.m-tab-list aside { display: flex; }
-      body.m-tab-list .summary-strip.m-list,
-      body.m-tab-list .status-bar.m-list { display: flex !important; }
+      body.m-tab-list .summary-strip.m-list, body.m-tab-list .status-bar.m-list { display: flex !important; }
       body.m-tab-list .filter-box.m-list { display: grid !important; }
       body.m-tab-list .points-list.m-list { display: flex !important; flex: 1; overflow-y: auto; padding-bottom: 18px; }
       body.m-tab-list .days-strip.visible.m-list { display: flex !important; }
@@ -504,8 +278,7 @@
 
       body.m-tab-menu aside { display: flex; }
       body.m-tab-menu .m-menu { display: block !important; }
-      body.m-tab-menu .top-actions.m-menu,
-      body.m-tab-menu header.m-menu { display: flex !important; }
+      body.m-tab-menu .top-actions.m-menu, body.m-tab-menu header.m-menu { display: flex !important; }
       body.m-tab-menu details.box.m-menu { display: block !important; }
 
       .form-row { grid-template-columns: 1fr; }
@@ -519,7 +292,7 @@
     <header class="m-pane m-menu">
       <div>
         <h1>🏍️ North Expedition</h1>
-        <div class="sub">Sdílený Cloud · Navigace · Šotoliny</div>
+        <div class="sub">MapLibre 3D · Cloud · Šotoliny</div>
       </div>
       <div class="tabs-bar" id="tabsBar"></div>
     </header>
@@ -541,7 +314,7 @@
           <select id="navToSelect"></select>
         </div>
         <div class="btn-row" style="margin-top:0;">
-          <button type="button" id="btnNavUseGps" class="small green" style="flex:1;">📍 Použít moji GPS polohu (Z)</button>
+          <button type="button" id="btnNavUseGps" class="small green" style="flex:1;">📍 Moje GPS (Z)</button>
           <button type="button" id="btnStartCustomNav" class="small primary" style="flex:1;">🚀 Navigovat Z → Do</button>
         </div>
         <div id="customNavStatus" class="two-point-result"></div>
@@ -555,7 +328,7 @@
           <button id="btnPickMap" class="small">📍 Kliknout bod</button>
           <button id="btnRoutingMode" class="small active-mode">🧭 Silnice (OSRM)</button>
           <button id="btnRecalc" class="small">🔄 Přepočítat</button>
-          <button id="btnLayerSwitch" class="small active-mode">🗺️ Esri</button>
+          <button id="btnLayerSwitch" class="small active-mode">🗺️ Liberty</button>
           <button id="btnFindFuel" class="small" style="background:#fef3c7; border-color:#f59e0b; color:#92400e;">⛽ Benzínky</button>
           <button id="btnFindTips" class="small" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">📍 Tipy</button>
           <button id="btnFindAttractions" class="small" style="background:#f3e8ff; border-color:#9333ea; color:#581c87;">📸 Atrakce</button>
@@ -710,7 +483,6 @@
 
   <main id="map"></main>
 
-  <!-- Plovoucí lišta pro navigaci Z -> Do přímo nad mapou -->
   <div id="mapNavOverlay">
     <div class="map-nav-head">
       <span>🧭 Rychlá navigace Z → Do</span>
@@ -743,11 +515,14 @@
   </nav>
 
   <div id="navTopHud">
-    <div>
+    <div style="min-width:0;">
       <div class="nav-maneuver-dist" id="navNextDist">– m</div>
       <div class="nav-maneuver-text" id="navNextText">Čekám na signál GPS...</div>
     </div>
-    <button class="nav-hud-btn" id="btnToggleVoice">🔊</button>
+    <div style="display:flex; gap:5px;">
+      <button class="nav-hud-btn" id="btnToggleFollowBearing" title="Otáčet podle směru jízdy">🧭</button>
+      <button class="nav-hud-btn" id="btnToggleVoice">🔊</button>
+    </div>
   </div>
 
   <div id="navBottomHud">
@@ -755,26 +530,25 @@
       <span class="nav-speed-val" id="navSpeed">0</span>
       <span class="nav-speed-unit">km/h</span>
     </div>
-    <div style="display:flex; gap:6px; flex-wrap:wrap;">
-      <button class="nav-hud-btn" id="btnNavNextPoint" style="background:#0284c7; border-color:#38bdf8;">⏭️ Další bod</button>
+    <div style="display:flex; gap:5px; flex-wrap:wrap;">
+      <button class="nav-hud-btn" id="btnNavNextPoint" style="background:#0284c7; border-color:#38bdf8;">⏭️</button>
       <button class="nav-hud-btn" id="btnNavWeather" style="background:#0284c7; border-color:#38bdf8;">🌤️</button>
       <button class="nav-hud-btn" id="btnNavRadar" style="background:#2563eb; border-color:#60a5fa;">🌧️</button>
       <button class="nav-hud-btn fuel" id="btnNavFuel">⛽</button>
-      <button class="nav-hud-btn" id="btnNavTips" style="background:#16a34a; border-color:#22c55e;">📍 Tipy</button>
+      <button class="nav-hud-btn" id="btnNavTips" style="background:#16a34a; border-color:#22c55e;">📍</button>
       <button class="nav-hud-btn" id="btnNavAttractions" style="background:#9333ea; border-color:#c084fc;">📸</button>
       <button class="nav-hud-btn" id="btnNavFoodWater" style="background:#0891b2; border-color:#22d3ee;">🏪</button>
-      <button class="nav-hud-btn" id="btnNavSos" style="background:#b91c1c; border-color:#f87171;">🆘 SOS</button>
-      <button class="nav-hud-btn exit" id="btnStopNav">✕ Ukončit</button>
+      <button class="nav-hud-btn" id="btnNavSos" style="background:#b91c1c; border-color:#f87171;">SOS</button>
+      <button class="nav-hud-btn exit" id="btnStopNav">✕</button>
     </div>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
   <script>
     const FIREBASE_DB_URL = "https://north-moto-expedition-default-rtdb.europe-west1.firebasedatabase.app";
     const CLOUD_DOC_PATH = "shared_expedition_v1";
     const CUSTOM_LINKS_KEY = "moto_trasa_custom_links_v1";
 
-    // Nastavení upozornění přes ntfy.sh (změň na svůj vlastní unikátní název kanálu)
     const NTFY_TOPIC = "north-moto-expedition-tajny-nazev";
     const NTFY_ENABLED = true;
 
@@ -791,17 +565,20 @@
     function showToast(msg) {
       const el = document.getElementById("toastBanner");
       if (!el) return;
-      el.textContent = msg;
-      el.classList.add("visible");
+      el.textContent = msg; el.classList.add("visible");
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.remove("visible"), 5000);
     }
 
     const STORAGE_KEY = "moto_trasa_napady_v24";
     const LEGACY_KEYS = ["moto_trasa_napady_v23","moto_trasa_napady_v22","moto_trasa_napady_v21","moto_trasa_napady_v20"];
-
     const OSRM_ENDPOINTS = ["https://router.project-osrm.org","https://routing.openstreetmap.de/routed-car"];
     const OVERPASS_ENDPOINTS = ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
+
+    const MAP_STYLES = {
+      liberty: "https://tiles.openfreemap.org/styles/liberty",
+      bright: "https://tiles.openfreemap.org/styles/bright"
+    };
 
     const SYMBOL_TYPES = {
       camping: { icon: "⛺", text: "Kempy", color: "#10b981" },
@@ -820,17 +597,21 @@
       straight:       { label: "Trajekt / přímá čára", color: "#0284c7", dashed: true }
     };
 
+    // Haversine distance in meters
+    function distMeters(lat1, lng1, lat2, lng2) {
+      const R = 6371000, rad = Math.PI / 180;
+      const dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
     function setMobileTab(tab) {
       document.body.classList.remove("m-tab-map", "m-tab-list", "m-tab-add", "m-tab-menu");
       document.body.classList.add("m-tab-" + tab);
-      document.querySelectorAll("#bottomNav button").forEach(b => {
-        b.classList.toggle("active", b.dataset.mtab === tab);
-      });
-      if (tab === "map") setTimeout(() => map.invalidateSize(), 60);
+      document.querySelectorAll("#bottomNav button").forEach(b => b.classList.toggle("active", b.dataset.mtab === tab));
+      if (tab === "map") setTimeout(() => map.resize(), 80);
     }
-    document.querySelectorAll("#bottomNav button").forEach(b => {
-      b.addEventListener("click", () => setMobileTab(b.dataset.mtab));
-    });
+    document.querySelectorAll("#bottomNav button").forEach(b => b.addEventListener("click", () => setMobileTab(b.dataset.mtab)));
 
     async function fetchOverpass(query) {
       for (const url of OVERPASS_ENDPOINTS) {
@@ -848,31 +629,16 @@
       return null;
     }
 
-    const OLC_ALPHABET = "23456789CFGHJMPQRVWX";
-    const OLC_SEPARATOR = "+";
-    const OLC_PADDING = "0";
-    const OLC_PAIR_CODE_LENGTH = 10;
-
+    // Plus Code decoder
+    const OLC_ALPHABET = "23456789CFGHJMPQRVWX", OLC_SEPARATOR = "+", OLC_PADDING = "0", OLC_PAIR_CODE_LENGTH = 10;
     function olcValid(code) {
       if (!code || typeof code !== "string") return false;
-      const clean = code.trim().toUpperCase();
-      const sepIdx = clean.indexOf(OLC_SEPARATOR);
-      if (sepIdx === -1 || sepIdx !== clean.lastIndexOf(OLC_SEPARATOR)) return false;
-      if (sepIdx > 8 || sepIdx % 2 === 1) return false;
-      if (clean.indexOf(OLC_PADDING) !== -1) {
-        if (sepIdx !== 8 || clean.length !== 10) return false;
-        const padIdx = clean.indexOf(OLC_PADDING);
-        for (let i = padIdx; i < clean.length - 1; i++) if (clean[i] !== OLC_PADDING) return false;
-        if (clean[clean.length - 1] !== OLC_SEPARATOR) return false;
-      }
+      const clean = code.trim().toUpperCase(), sepIdx = clean.indexOf(OLC_SEPARATOR);
+      if (sepIdx === -1 || sepIdx !== clean.lastIndexOf(OLC_SEPARATOR) || sepIdx > 8 || sepIdx % 2 === 1) return false;
       const withoutSep = clean.replace(OLC_SEPARATOR, "");
-      for (let i = 0; i < withoutSep.length; i++) {
-        const ch = withoutSep[i];
-        if (ch !== OLC_PADDING && OLC_ALPHABET.indexOf(ch) === -1) return false;
-      }
+      for (let i = 0; i < withoutSep.length; i++) if (withoutSep[i] !== OLC_PADDING && OLC_ALPHABET.indexOf(withoutSep[i]) === -1) return false;
       return true;
     }
-
     function olcDecodeFull(fullCode) {
       const clean = fullCode.trim().toUpperCase().replace(OLC_SEPARATOR, "");
       let lat = -90, lng = -180, latRes = 400, lngRes = 400;
@@ -881,44 +647,30 @@
         if (latVal === -1 || lngVal === -1) break;
         latRes /= 20; lngRes /= 20; lat += latVal * latRes; lng += lngVal * lngRes;
       }
-      if (clean.length > OLC_PAIR_CODE_LENGTH) {
-        let gLat = latRes, gLng = lngRes;
-        for (let i = OLC_PAIR_CODE_LENGTH; i < Math.min(clean.length, 15); i++) {
-          const val = OLC_ALPHABET.indexOf(clean[i]); if (val === -1) break;
-          gLat /= 5; gLng /= 4; lat += Math.floor(val / 4) * gLat; lng += (val % 4) * gLng;
-        }
-        latRes = gLat; lngRes = gLng;
-      }
       return { lat: lat + latRes / 2, lng: lng + lngRes / 2 };
     }
-
     function encodeOlcPrefix(lat, lng, charsNeeded) {
       let adjLat = Math.min(Math.max(lat, -90), 89.999999) + 90;
       let adjLng = (((lng + 180) % 360 + 360) % 360 - 180) + 180;
       let resLat = 400, resLng = 400, out = "";
       while (out.length < charsNeeded) {
         resLat /= 20; resLng /= 20;
-        const latIdx = Math.min(Math.floor(adjLat / resLat), 19);
-        const lngIdx = Math.min(Math.floor(adjLng / resLng), 19);
+        const latIdx = Math.min(Math.floor(adjLat / resLat), 19), lngIdx = Math.min(Math.floor(adjLng / resLng), 19);
         adjLat -= latIdx * resLat; adjLng -= lngIdx * resLng;
         out += OLC_ALPHABET[latIdx] + OLC_ALPHABET[lngIdx];
       }
       return out.slice(0, charsNeeded);
     }
-
     function olcRecoverNearest(shortCode, refLat, refLng) {
-      const clean = shortCode.trim().toUpperCase();
-      const plusPos = clean.indexOf(OLC_SEPARATOR);
+      const clean = shortCode.trim().toUpperCase(), plusPos = clean.indexOf(OLC_SEPARATOR);
       const gridRes = Math.pow(20, 2 - Math.floor(plusPos / 2));
-      const nearestLat = Math.floor(refLat / gridRes) * gridRes;
-      const nearestLng = Math.floor(refLng / gridRes) * gridRes;
+      const nearestLat = Math.floor(refLat / gridRes) * gridRes, nearestLng = Math.floor(refLng / gridRes) * gridRes;
       let best = null, bestDist = Infinity;
       for (const dLat of [-gridRes, 0, gridRes]) {
         for (const dLng of [-gridRes, 0, gridRes]) {
           const cand = encodeOlcPrefix(nearestLat + dLat, nearestLng + dLng, plusPos) + clean;
           if (!olcValid(cand)) continue;
-          const pt = olcDecodeFull(cand);
-          const dist = Math.hypot(pt.lat - refLat, pt.lng - refLng);
+          const pt = olcDecodeFull(cand), dist = Math.hypot(pt.lat - refLat, pt.lng - refLng);
           if (dist < bestDist) { bestDist = dist; best = pt; }
         }
       }
@@ -961,19 +713,96 @@
 
     let state = loadLocalState();
     let selectedId = null, editingId = null, pickFromMapMode = false, useOsrmRouting = true;
-    let mapNavPickTarget = null;
-    let legMetrics = {}, allNavSteps = [], importedTrackCoords = null, currentLayerName = "esri", tempMarker = null;
-    let filterType = "all", filterQuery = "", filterScope = "current", customTwoPointLine = null, customTwoPointResult = null;
+    let mapNavPickTarget = null, currentStyleName = "liberty", followBearing = true;
+    let legMetrics = {}, allNavSteps = [], filterType = "all", filterQuery = "", filterScope = "current";
     let lastCloudTimestamp = state.updatedAt || 0, fuelRangeActive = false;
-    let navWatchId = null, navVoiceEnabled = true, userGpsMarker = null, lastSpokenStepIdx = -1;
-    let draggingLegIdx = null, dragPreviewLine = null, dragPreviewMarker = null, dragLastLatLng = null;
-    let directNavLine = null, customNavMode = false, navCurrentTargetIdx = 0;
+    let navWatchId = null, navVoiceEnabled = true, lastSpokenStepIdx = -1;
+    let userGpsMarker = null, userGpsCoords = null, tempMarker = null, routeRequestSeq = 0;
+    let routeMarkers = [], fuelRangeMarkers = [], poiMarkers = [], activePopup = null;
+    let customTwoPointResult = null, radarLayerId = "radar-layer", radarTimer = null, radarActive = false;
+
+    const map = new maplibregl.Map({
+      container: "map",
+      style: MAP_STYLES[currentStyleName],
+      center: [11.5, 57.5],
+      zoom: 5,
+      pitchWithRotate: true,
+      dragRotate: true
+    });
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+
+    const emptyFC = () => ({ type: "FeatureCollection", features: [] });
+
+    function ensureGeoJsonLayers() {
+      const layersDef = [
+        { id: "routes-src", layer: "routes-layer", type: "line", paint: { "line-color": ["get", "color"], "line-width": ["get", "width"], "line-opacity": 0.92 } },
+        { id: "routes-dash-src", layer: "routes-dash-layer", type: "line", paint: { "line-color": ["get", "color"], "line-width": 3.5, "line-dasharray": [2, 2], "line-opacity": 0.95 } },
+        { id: "custom-seg-src", layer: "custom-seg-layer", type: "line", paint: { "line-color": ["get", "color"], "line-width": 5, "line-opacity": 0.95 } },
+        { id: "direct-nav-src", layer: "direct-nav-layer", type: "line", paint: { "line-color": "#16a34a", "line-width": 6, "line-opacity": 0.95 } },
+        { id: "tips-lines-bg-src", layer: "tips-lines-bg-layer", type: "line", paint: { "line-color": "#ffffff", "line-width": 7, "line-opacity": 0.85 } },
+        { id: "tips-lines-src", layer: "tips-lines-layer", type: "line", paint: { "line-color": ["get", "color"], "line-width": 4.5, "line-dasharray": [2, 1.5], "line-opacity": 1 } }
+      ];
+      layersDef.forEach(d => {
+        if (!map.getSource(d.id)) map.addSource(d.id, { type: "geojson", data: emptyFC() });
+        if (!map.getLayer(d.layer)) map.addLayer({ id: d.layer, type: d.type, source: d.id, layout: { "line-cap": "round", "line-join": "round" }, paint: d.paint });
+      });
+
+      map.on("click", "tips-lines-layer", (e) => {
+        const f = e.features?.[0]; if (!f) return;
+        const p = f.properties || {}, lngLat = e.lngLat;
+        const name = p.name || "Šotolina";
+        const isGravel = p.kind === "gravel";
+        showPopup(lngLat.lat, lngLat.lng, `
+          <div class="popup-card">
+            <div class="popup-title">${isGravel ? "🪨" : "🛣️"} ${escapeHtml(name)}</div>
+            <button type="button" class="popup-nav-cta" data-line-nav="1">🚀 Navigovat sem z mojí polohy</button>
+            <div class="popup-actions">
+              <button type="button" class="popup-btn" data-line-add="1" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">+ Přidat do trasy</button>
+              <a href="${googleMapsUrl(lngLat.lat, lngLat.lng)}" target="_blank" class="popup-btn">🗺️ Google</a>
+            </div>
+          </div>
+        `, (el) => {
+          const nb = el.querySelector("[data-line-nav]");
+          if (nb) nb.onclick = () => { closeActivePopup(); navigateFromMyLocationTo(lngLat.lat, lngLat.lng, name); };
+          const ab = el.querySelector("[data-line-add]");
+          if (ab) ab.onclick = () => addTipToRoute(name, isGravel ? "gravel" : "road", lngLat.lat, lngLat.lng, isGravel ? "Šotolinová cesta" : "Scenic trasa");
+        });
+      });
+      map.on("mouseenter", "tips-lines-layer", () => { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "tips-lines-layer", () => { map.getCanvas().style.cursor = ""; });
+    }
+
+    map.on("style.load", () => {
+      ensureGeoJsonLayers();
+      drawAllLegs();
+      renderCustomTwoPointOverlay();
+    });
+
+    function setGeoJson(srcId, data) {
+      const src = map.getSource(srcId);
+      if (src) src.setData(data);
+    }
+
+    function closeActivePopup() { if (activePopup) { activePopup.remove(); activePopup = null; } }
+    function showPopup(lat, lng, html, onBind) {
+      closeActivePopup();
+      const wrap = document.createElement("div");
+      wrap.innerHTML = html;
+      activePopup = new maplibregl.Popup({ maxWidth: "290px", offset: 16 }).setLngLat([lng, lat]).setDOMContent(wrap).addTo(map);
+      if (typeof onBind === "function") onBind(wrap);
+    }
+
+    function fitCoords(coordsLatLng, padding = 50) {
+      if (!coordsLatLng.length) return;
+      const b = new maplibregl.LngLatBounds();
+      coordsLatLng.forEach(([lat, lng]) => b.extend([lng, lat]));
+      map.fitBounds(b, { padding, maxZoom: 15 });
+    }
 
     function getCleanDbEndpoint() {
       const base = String(FIREBASE_DB_URL || "").trim().replace(/\/+$/, "");
       return base ? `${base}/${CLOUD_DOC_PATH}.json` : "";
     }
-
     function updateCloudBadge(text, isOnline) {
       const pill = document.getElementById("cloudPill"); if (!pill) return;
       pill.textContent = text; pill.classList.toggle("offline", !isOnline);
@@ -1002,22 +831,13 @@
           if (!silent || remoteTs > lastCloudTimestamp) {
             const oldCount = state.routes.reduce((s, r) => s + (r.points?.length || 0), 0);
             const newCount = remote.routes.reduce((s, r) => s + (r.points?.length || 0), 0);
-
             state = remote; lastCloudTimestamp = remoteTs;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(false);
-
             if (silent && newCount > oldCount) {
-              const diff = newCount - oldCount;
-              const msg = `🔔 Někdo přidal ${diff} nový/é bod(y) do mapy!`;
-              setStatus(msg);
-              showToast(msg);
+              const msg = `🔔 Někdo přidal ${newCount - oldCount} nový/é bod(y) do mapy!`;
+              setStatus(msg); showToast(msg);
               if (navigator.vibrate) navigator.vibrate([120, 80, 120]);
-              if ("Notification" in window && Notification.permission === "granted") {
-                new Notification("North Expedition", { body: msg });
-              }
-            } else if (!silent) {
-              setStatus("Načtena nejnovější verze ze sdíleného cloudu.");
-            }
+            } else if (!silent) setStatus("Načtena nejnovější verze ze sdíleného cloudu.");
           }
           updateCloudBadge("☁️ Cloud aktivní", true); return true;
         } else {
@@ -1045,7 +865,6 @@
       if (filterQuery && !`${pt.title || ""} ${pt.note || ""}`.toLowerCase().includes(filterQuery.toLowerCase())) return false;
       return true;
     }
-
     function getScopedEntries() {
       const active = getActiveRoute();
       if (filterScope === "all") {
@@ -1056,56 +875,33 @@
       return active.points.map((pt, idx) => ({ routeId: active.id, routeName: active.name, isCurrentRoute: true, indexInRoute: idx, totalInRoute: active.points.length, point: pt }));
     }
 
-    const map = L.map("map").setView([57.5, 11.5], 5);
-    const layers = {
-      esri: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "&copy; Esri" }),
-      topo: L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", { maxZoom: 17, attribution: "&copy; OpenTopoMap" })
-    };
-
-    function applyBaseLayer(name) {
-      Object.values(layers).forEach((l) => { if (map.hasLayer(l)) map.removeLayer(l); });
-      currentLayerName = name; layers[name].addTo(map);
-      const btn = document.getElementById("btnLayerSwitch");
-      btn.textContent = name === "esri" ? "🗺️ Esri" : "🏔️ Topo";
-      btn.classList.toggle("active-mode", name === "esri");
-    }
-    applyBaseLayer("esri");
-
-    let markersLayer = L.layerGroup().addTo(map);
-    let routeLayers = L.layerGroup().addTo(map);
-    let fuelLayer = L.layerGroup().addTo(map);
-    let fuelRangeLayer = L.layerGroup().addTo(map);
-    let tipsLayer = L.layerGroup().addTo(map);
-    let importedTrackLine = null, routeRequestSeq = 0;
-
     function setStatus(msg) { document.getElementById("statusBar").textContent = msg; }
     function typeInfo(type) { return SYMBOL_TYPES[type] || SYMBOL_TYPES.road; }
     function googleMapsUrl(lat, lng) { return `https://www.google.com/maps/search/?api=1&query=${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}`; }
     function escapeHtml(str) { return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 
     function clearTempPin() {
-      if (tempMarker) { map.removeLayer(tempMarker); tempMarker = null; }
+      if (tempMarker) { tempMarker.remove(); tempMarker = null; }
       document.getElementById("previewBar").classList.remove("visible");
       document.getElementById("previewGoogleLink").href = "#";
     }
-
     function showTempPin(lat, lng, labelText) {
       clearTempPin();
-      tempMarker = L.marker([lat, lng], { icon: L.divIcon({ className: "", html: `<div class="temp-pin">📌</div>`, iconSize: [0, 0], iconAnchor: [0, 0] }) }).addTo(map);
+      const el = document.createElement("div"); el.className = "temp-pin"; el.textContent = "📌";
+      tempMarker = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
       const gUrl = googleMapsUrl(lat, lng);
-      tempMarker.bindPopup(`
+      showPopup(lat, lng, `
         <div class="popup-card">
           <div class="popup-title">📌 ${escapeHtml(labelText || "Zaměřené místo")}</div>
           <div class="popup-coords-box"><span>${lat.toFixed(6)}, ${lng.toFixed(6)}</span></div>
           <button type="button" class="popup-nav-cta" data-nav-here="1">🚀 Navigovat sem z mojí polohy</button>
           <a href="${gUrl}" target="_blank" class="popup-google-cta">🗺️ Otevřít v Mapách Google</a>
         </div>
-      `).openPopup();
-      tempMarker.on("popupopen", (e) => {
-        const navBtn = e.popup.getElement()?.querySelector("[data-nav-here]");
-        if (navBtn) navBtn.onclick = () => { map.closePopup(); navigateFromMyLocationTo(lat, lng, labelText || "Cíl"); };
+      `, (root) => {
+        const nb = root.querySelector("[data-nav-here]");
+        if (nb) nb.onclick = () => { closeActivePopup(); navigateFromMyLocationTo(lat, lng, labelText || "Cíl"); };
       });
-      map.setView([lat, lng], Math.max(map.getZoom(), 14));
+      map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 14) });
       document.getElementById("previewCoordsText").textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
       document.getElementById("previewGoogleLink").href = gUrl;
       document.getElementById("previewBar").classList.add("visible");
@@ -1117,30 +913,25 @@
       const lat = Number(parts[0]), lng = Number(parts[1]);
       return (!Number.isNaN(lat) && !Number.isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) ? { lat, lng } : null;
     }
-
     function guessTypeFromText(text) {
       const s = String(text || "").toLowerCase();
       if (s.includes("kemp") || s.includes("camp") || s.includes("stan")) return "camping";
-      if (s.includes("restaur") || s.includes("hospoda") || s.includes("jídlo") || s.includes("jidlo") || s.includes("food")) return "food";
-      if (s.includes("bunkr") || s.includes("muzeum") || s.includes("museum") || s.includes("histor")) return "bunker";
+      if (s.includes("restaur") || s.includes("hospoda") || s.includes("jídlo") || s.includes("food")) return "food";
+      if (s.includes("bunkr") || s.includes("muzeum") || s.includes("histor")) return "bunker";
       if (s.includes("šotolin") || s.includes("sotolin") || s.includes("gravel") || s.includes("les")) return "gravel";
       if (s.includes("trajekt") || s.includes("ferry") || s.includes("přívoz")) return "ferry";
       if (s.includes("dálnic") || s.includes("highway")) return "highway";
       return "road";
     }
-
-    function calcStraightMeters(a, b) { return map.distance([a.lat, a.lng], [b.lat, b.lng]); }
     function formatDuration(seconds) {
       const totalMin = Math.round(seconds / 60), h = Math.floor(totalMin / 60), m = totalMin % 60;
       return h > 0 ? `${h} h ${m} min` : `${m} min`;
     }
-
     function pickRouteByStyle(routes, style) {
-      if (!Array.isArray(routes) || routes.length === 0) return null;
+      if (!Array.isArray(routes) || !routes.length) return null;
       if (style === "twisty_detour" && routes.length > 1) return [...routes].sort((a, b) => b.distance - a.distance)[0];
       return routes[0];
     }
-
     function formatManeuverCs(step) {
       const m = step.maneuver || {}, street = step.name ? ` na ${step.name}` : "", mod = m.modifier || "";
       const dir = mod.includes("left") ? "vlevo" : mod.includes("right") ? "vpravo" : mod.includes("straight") ? "rovně" : "";
@@ -1152,25 +943,20 @@
       return `Pokračuj ${dir}${street}`;
     }
 
-    function renderImportedTrack() {
-      if (importedTrackLine) { map.removeLayer(importedTrackLine); importedTrackLine = null; }
-      if (importedTrackCoords && importedTrackCoords.length >= 2) importedTrackLine = L.polyline(importedTrackCoords, { color: "#0284c7", weight: 3, opacity: 0.8, dashArray: "4, 6" }).addTo(map);
-    }
-
     function clearCustomTwoPointOverlay() {
-      if (customTwoPointLine) { map.removeLayer(customTwoPointLine); customTwoPointLine = null; }
       customTwoPointResult = null;
-      const box = document.getElementById("twoPointResult");
-      box.classList.remove("visible"); box.textContent = "";
+      setGeoJson("custom-seg-src", emptyFC());
+      const box = document.getElementById("twoPointResult"); box.classList.remove("visible"); box.textContent = "";
       document.getElementById("btnClearTwoPoints").style.display = "none";
     }
-
     function renderCustomTwoPointOverlay() {
-      if (customTwoPointLine) { map.removeLayer(customTwoPointLine); customTwoPointLine = null; }
-      if (!customTwoPointResult) return;
-      customTwoPointLine = L.polyline(customTwoPointResult.coords, { color: customTwoPointResult.color || "#0284c7", weight: 5, opacity: 0.96, dashArray: customTwoPointResult.dashed ? "8, 6" : null }).addTo(map);
+      if (!customTwoPointResult) return setGeoJson("custom-seg-src", emptyFC());
+      setGeoJson("custom-seg-src", {
+        type: "FeatureCollection",
+        features: [{ type: "Feature", properties: { color: customTwoPointResult.color || "#0284c7" }, geometry: { type: "LineString", coordinates: customTwoPointResult.coords.map(([lat, lng]) => [lng, lat]) } }]
+      });
       const box = document.getElementById("twoPointResult");
-      const durStr = typeof customTwoPointResult.durationSec === "number" && !Number.isNaN(customTwoPointResult.durationSec) ? ` · ~${formatDuration(customTwoPointResult.durationSec)}` : "";
+      const durStr = typeof customTwoPointResult.durationSec === "number" ? ` · ~${formatDuration(customTwoPointResult.durationSec)}` : "";
       box.textContent = `${customTwoPointResult.fromTitle} → ${customTwoPointResult.toTitle}: ${customTwoPointResult.km.toFixed(1)} km${durStr}`;
       box.classList.add("visible"); document.getElementById("btnClearTwoPoints").style.display = "inline-flex";
     }
@@ -1179,21 +965,15 @@
       const pts = getPoints();
       const fromSel = document.getElementById("segFromSelect"), toSel = document.getElementById("segToSelect");
       const navFromSel = document.getElementById("navFromSelect"), navToSel = document.getElementById("navToSelect");
-      const prevFrom = fromSel.value, prevTo = toSel.value;
-      const prevNavFrom = navFromSel.value, prevNavTo = navToSel.value;
-
+      const prevFrom = fromSel.value, prevTo = toSel.value, prevNavFrom = navFromSel.value, prevNavTo = navToSel.value;
       fromSel.innerHTML = ""; toSel.innerHTML = "";
-      navFromSel.innerHTML = `<option value="gps">📍 Moje aktuální GPS poloha</option>`;
-      navToSel.innerHTML = "";
-
+      navFromSel.innerHTML = `<option value="gps">📍 Moje aktuální GPS poloha</option>`; navToSel.innerHTML = "";
       pts.forEach((pt, idx) => {
-        const optA = document.createElement("option"); optA.value = String(idx); optA.textContent = `Z: ${idx + 1}. ${pt.title}`; fromSel.appendChild(optA);
-        const optB = document.createElement("option"); optB.value = String(idx); optB.textContent = `Do: ${idx + 1}. ${pt.title}`; toSel.appendChild(optB);
-
-        const nOptA = document.createElement("option"); nOptA.value = String(idx); nOptA.textContent = `Z: ${idx + 1}. ${pt.title}`; navFromSel.appendChild(nOptA);
-        const nOptB = document.createElement("option"); nOptB.value = String(idx); nOptB.textContent = `Do: ${idx + 1}. ${pt.title}`; navToSel.appendChild(nOptB);
+        fromSel.add(new Option(`Z: ${idx + 1}. ${pt.title}`, String(idx)));
+        toSel.add(new Option(`Do: ${idx + 1}. ${pt.title}`, String(idx)));
+        navFromSel.add(new Option(`Z: ${idx + 1}. ${pt.title}`, String(idx)));
+        navToSel.add(new Option(`Do: ${idx + 1}. ${pt.title}`, String(idx)));
       });
-
       if (pts.length >= 2) {
         fromSel.value = (prevFrom !== "" && Number(prevFrom) < pts.length) ? prevFrom : String(pts.length - 2);
         toSel.value = (prevTo !== "" && Number(prevTo) < pts.length) ? prevTo : String(pts.length - 1);
@@ -1223,7 +1003,7 @@
             if (data.code === "Ok" && chosen?.geometry?.coordinates) {
               const steps = [];
               (chosen.legs || []).forEach(leg => (leg.steps || []).forEach(st => steps.push({ lat: st.maneuver.location[1], lng: st.maneuver.location[0], text: formatManeuverCs(st) })));
-              return { km: chosen.distance / 1000, durationSec: chosen.duration, coords: chosen.geometry.coordinates.map(([lng, lat]) => [lat, lng]), steps, dashed: false, fallback: false };
+              return { km: chosen.distance / 1000, durationSec: chosen.duration, coords: chosen.geometry.coordinates.map(([lng, lat]) => [lat, lng]), steps, dashed: false };
             }
           } catch (e) {}
         }
@@ -1233,82 +1013,55 @@
 
     async function computeSingleLeg(a, b, style) {
       const st = LEG_STYLES[style] || LEG_STYLES.no_motorway;
-      const straightMeters = calcStraightMeters(a, b);
+      const straightMeters = distMeters(a.lat, a.lng, b.lat, b.lng);
       const fallbackCoords = [[a.lat, a.lng], [b.lat, b.lng]];
       if (!useOsrmRouting || style === "straight") {
-        const isFerryHint = (a.type === "ferry" || b.type === "ferry" || style === "straight");
-        return { km: straightMeters / 1000, durationSec: Math.round((straightMeters / 1000) / (isFerryHint ? 32 : 55) * 3600), coords: fallbackCoords, steps: isFerryHint ? [{ lat: a.lat, lng: a.lng, text: `Nalodění na trajekt → ${b.title}`, isFerry: true }] : [], dashed: true, color: st.color, fallback: false };
+        const isFerry = (a.type === "ferry" || b.type === "ferry" || style === "straight");
+        return { km: straightMeters / 1000, durationSec: Math.round((straightMeters / 1000) / (isFerry ? 32 : 55) * 3600), coords: fallbackCoords, steps: [], dashed: true, color: st.color };
       }
-      const roadResult = await queryOsrmWithFallback(a, b, style);
-      if (roadResult) return { ...roadResult, color: st.color };
-      return { km: straightMeters / 1000, durationSec: null, coords: fallbackCoords, steps: [], dashed: true, color: st.color, fallback: true };
-    }
-
-    function clearDragPreview() {
-      if (dragPreviewLine) { map.removeLayer(dragPreviewLine); dragPreviewLine = null; }
-      if (dragPreviewMarker) { map.removeLayer(dragPreviewMarker); dragPreviewMarker = null; }
-      draggingLegIdx = null; dragLastLatLng = null; map.dragging.enable();
-      if (map.getContainer()) map.getContainer().style.cursor = "";
-    }
-
-    function updateDragPreview(latlng) {
-      const pts = getPoints(); if (draggingLegIdx === null || !pts[draggingLegIdx] || !pts[draggingLegIdx + 1]) return;
-      dragLastLatLng = latlng; const a = pts[draggingLegIdx], b = pts[draggingLegIdx + 1];
-      const previewCoords = [[a.lat, a.lng], [latlng.lat, latlng.lng], [b.lat, b.lng]];
-      if (!dragPreviewLine) dragPreviewLine = L.polyline(previewCoords, { color: "#0284c7", weight: 4, opacity: 0.85, dashArray: "6, 6" }).addTo(map);
-      else dragPreviewLine.setLatLngs(previewCoords);
-      if (!dragPreviewMarker) dragPreviewMarker = L.marker([latlng.lat, latlng.lng], { icon: L.divIcon({ className: "", html: `<div class="temp-pin">📌</div>`, iconSize: [0, 0], iconAnchor: [0, 0] }), interactive: false }).addTo(map);
-      else dragPreviewMarker.setLatLng(latlng);
+      const road = await queryOsrmWithFallback(a, b, style);
+      if (road) return { ...road, color: st.color };
+      return { km: straightMeters / 1000, durationSec: null, coords: fallbackCoords, steps: [], dashed: true, color: st.color };
     }
 
     function drawAllLegs() {
-      const pts = getPoints(); routeLayers.clearLayers();
+      const pts = getPoints(), solid = [], dashed = [];
       for (let i = 0; i < pts.length - 1; i++) {
         const m = legMetrics[i];
         if (m?.coords?.length >= 2) {
-          const line = L.polyline(m.coords, { color: m.color || "#d97706", weight: m.dashed ? 3.5 : 5, opacity: 0.92, dashArray: m.dashed ? "7, 6" : null });
-          line.on("mousedown", (e) => {
-            if (e.originalEvent && e.originalEvent.button !== 0) return;
-            L.DomEvent.stop(e); draggingLegIdx = i; map.dragging.disable();
-            if (map.getContainer()) map.getContainer().style.cursor = "grabbing";
-            updateDragPreview(e.latlng);
-          });
-          line.addTo(routeLayers);
+          const feat = { type: "Feature", properties: { color: m.color || "#d97706", width: m.dashed ? 3.5 : 5 }, geometry: { type: "LineString", coordinates: m.coords.map(([lat, lng]) => [lng, lat]) } };
+          if (m.dashed) dashed.push(feat); else solid.push(feat);
         }
       }
-      renderCustomTwoPointOverlay();
+      setGeoJson("routes-src", { type: "FeatureCollection", features: solid });
+      setGeoJson("routes-dash-src", { type: "FeatureCollection", features: dashed });
       if (fuelRangeActive) drawFuelRangeMarkers();
     }
 
-    map.on("mousemove", (e) => { if (draggingLegIdx !== null) updateDragPreview(e.latlng); });
-    map.on("mouseup", async (e) => {
-      if (draggingLegIdx === null) return;
-      const targetLegIdx = draggingLegIdx, dropLatLng = e.latlng || dragLastLatLng; clearDragPreview();
-      if (!dropLatLng) return;
-      const pts = [...getPoints()]; if (!pts[targetLegIdx] || !pts[targetLegIdx + 1]) return;
-      const newPt = { id: "p_" + Date.now(), title: `Průjezdný bod (${dropLatLng.lat.toFixed(4)}, ${dropLatLng.lng.toFixed(4)})`, type: "road", legStyle: pts[targetLegIdx].legStyle || getActiveRoute().defaultLegStyle || "no_motorway", lat: Number(dropLatLng.lat.toFixed(6)), lng: Number(dropLatLng.lng.toFixed(6)), note: `Vloženo tažením úseku ${targetLegIdx + 1}→${targetLegIdx + 2}.`, isOvernight: false };
-      pts.splice(targetLegIdx + 1, 0, newPt); setPoints(pts); selectedId = newPt.id;
-      saveState(true); populateTwoPointSelectors(); renderTabs(); renderFilterChips(); updateCountStats(); renderList(); renderMarkers(); await updateRouteGeometry();
-    });
-    document.addEventListener("mouseup", () => { if (draggingLegIdx !== null) clearDragPreview(); });
-
+    function clearFuelRangeMarkers() {
+      fuelRangeMarkers.forEach(m => m.remove()); fuelRangeMarkers = [];
+      fuelRangeActive = false; document.getElementById("btnClearFuelRange").style.display = "none";
+    }
     function drawFuelRangeMarkers() {
-      fuelRangeLayer.clearLayers();
+      clearFuelRangeMarkers();
       const rangeKm = Number(document.getElementById("fuelRangeInput").value) || 300, pts = getPoints();
       let distAcc = 0, nextTankKm = rangeKm, count = 0;
       for (let i = 0; i < pts.length - 1; i++) {
         const coords = legMetrics[i]?.coords; if (!Array.isArray(coords) || coords.length < 2) continue;
         for (let j = 0; j < coords.length - 1; j++) {
-          const segKm = map.distance(coords[j], coords[j + 1]) / 1000;
+          const segKm = distMeters(coords[j][0], coords[j][1], coords[j + 1][0], coords[j + 1][1]) / 1000;
           if (distAcc + segKm >= nextTankKm) {
             const p = coords[j + 1]; count++;
-            L.marker(p, { icon: L.divIcon({ className: "", html: `<div class="fuel-range-pin">⛽ ~${Math.round(nextTankKm)} km</div>`, iconSize: [0, 0] }) })
-              .addTo(fuelRangeLayer)
-              .bindPopup(`<div class="popup-card"><div class="popup-title">⛽ Tankování #${count}</div><p>Zhruba na <strong>${Math.round(nextTankKm)}. km</strong>.</p><button type="button" class="popup-nav-cta" data-nav-here="1">🚀 Navigovat sem</button><a href="${googleMapsUrl(p[0], p[1])}" target="_blank" class="popup-google-cta">🗺️ Google Mapy</a></div>`)
-              .on("popupopen", (e) => {
-                const nb = e.popup.getElement()?.querySelector("[data-nav-here]");
-                if (nb) nb.onclick = () => { map.closePopup(); navigateFromMyLocationTo(p[0], p[1], `Tankování #${count}`); };
+            const el = document.createElement("div"); el.className = "fuel-range-pin"; el.textContent = `⛽ ~${Math.round(nextTankKm)} km`;
+            const mk = new maplibregl.Marker({ element: el }).setLngLat([p[1], p[0]]).addTo(map);
+            el.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              showPopup(p[0], p[1], `<div class="popup-card"><div class="popup-title">⛽ Tankování #${count}</div><p>Zhruba na <strong>${Math.round(nextTankKm)}. km</strong>.</p><button type="button" class="popup-nav-cta" data-nav-here="1">🚀 Navigovat sem</button><a href="${googleMapsUrl(p[0], p[1])}" target="_blank" class="popup-google-cta">🗺️ Google Mapy</a></div>`, (r) => {
+                const nb = r.querySelector("[data-nav-here]");
+                if (nb) nb.onclick = () => { closeActivePopup(); navigateFromMyLocationTo(p[0], p[1], `Tankování #${count}`); };
               });
+            });
+            fuelRangeMarkers.push(mk);
             nextTankKm += rangeKm;
           }
           distAcc += segKm;
@@ -1318,23 +1071,176 @@
       setStatus(`⛽ Označeno ${count} míst tankování.`);
     }
 
-    function clearFuelRangeMarkers() { fuelRangeLayer.clearLayers(); fuelRangeActive = false; document.getElementById("btnClearFuelRange").style.display = "none"; }
+    function clearPoiLayer() {
+      poiMarkers.forEach(m => m.remove()); poiMarkers = [];
+      setGeoJson("tips-lines-bg-src", emptyFC());
+      setGeoJson("tips-lines-src", emptyFC());
+    }
+
+    function addPoiMarker(lat, lon, icon, label, name, color, appType, noteText = "") {
+      const el = document.createElement("div"); el.className = "poi-dot"; el.style.background = color;
+      const mk = new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map);
+      el.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        showPopup(lat, lon, `
+          <div class="popup-card">
+            <div class="popup-title">${icon} ${escapeHtml(name)}</div>
+            <div class="popup-cat">${escapeHtml(label)}</div>
+            <button type="button" class="popup-nav-cta" data-poi-nav="1">🚀 Navigovat sem z mojí polohy</button>
+            <div class="popup-actions">
+              <button type="button" class="popup-btn" data-poi-add="1" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">+ Přidat do trasy</button>
+              <a href="${googleMapsUrl(lat, lon)}" target="_blank" class="popup-btn">🗺️ Google</a>
+            </div>
+          </div>
+        `, (root) => {
+          const ab = root.querySelector("[data-poi-add]");
+          if (ab) ab.onclick = () => addTipToRoute(name, appType, lat, lon, noteText || label);
+          const nb = root.querySelector("[data-poi-nav]");
+          if (nb) nb.onclick = () => { closeActivePopup(); navigateFromMyLocationTo(lat, lon, name); };
+        });
+      });
+      poiMarkers.push(mk);
+    }
+
+    function getMapBbox() {
+      const b = map.getBounds();
+      return `${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`;
+    }
+
+    async function findFuelStations() {
+      setMobileTab("map"); clearPoiLayer();
+      const data = await fetchOverpass(`[out:json][timeout:15];node["amenity"="fuel"](${getMapBbox()});out center 50;`);
+      if (!data) return;
+      data.elements.forEach(el => {
+        const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (!lat || !lon) return;
+        addPoiMarker(lat, lon, "⛽", "Benzínka", el.tags?.name || "Benzínka", "#e11d48", "road", "Benzínka");
+      });
+    }
+    async function findRouteTips() {
+      setMobileTab("map"); clearPoiLayer();
+      const bbox = getMapBbox();
+      const data = await fetchOverpass(`[out:json][timeout:18];(node["tourism"="camp_site"](${bbox});node["amenity"="shelter"](${bbox});node["tourism"="wilderness_hut"](${bbox});node["tourism"="viewpoint"](${bbox});node["historic"="bunker"](${bbox}););out center 60;`);
+      if (!data) return;
+      data.elements.forEach(el => {
+        const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (!lat || !lon) return;
+        const t = el.tags || {}; let icon = "📍", label = "Tip", color = "#16a34a", appType = "road";
+        if (t.tourism === "camp_site") { icon = "⛺"; label = "Kemp"; color = "#10b981"; appType = "camping"; }
+        else if (t.amenity === "shelter" || t.tourism === "wilderness_hut") { icon = "🛖"; label = "Přístřešek"; color = "#0284c7"; appType = "camping"; }
+        else if (t.tourism === "viewpoint") { icon = "👁️"; label = "Vyhlídka"; color = "#9333ea"; }
+        else if (t.historic === "bunker") { icon = "🪖"; label = "Bunkr"; color = "#f97316"; appType = "bunker"; }
+        addPoiMarker(lat, lon, icon, label, t.name || label, color, appType);
+      });
+    }
+    async function findAttractions() {
+      setMobileTab("map"); clearPoiLayer(); const bbox = getMapBbox();
+      const data = await fetchOverpass(`[out:json][timeout:20];(node["tourism"="attraction"](${bbox});node["tourism"="museum"](${bbox});node["waterway"="waterfall"](${bbox});node["historic"~"castle|ruins|monument"](${bbox}););out center 80;`);
+      if (!data) return;
+      data.elements.forEach(el => { const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (lat && lon) addPoiMarker(lat, lon, "📸", "Atrakce", el.tags?.name || "Atrakce", "#9333ea", "road"); });
+    }
+    async function findFoodWater() {
+      setMobileTab("map"); clearPoiLayer(); const bbox = getMapBbox();
+      const data = await fetchOverpass(`[out:json][timeout:18];(node["shop"~"supermarket|convenience"](${bbox});node["amenity"="drinking_water"](${bbox}););out center 80;`);
+      if (!data) return;
+      data.elements.forEach(el => { const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (!lat || !lon) return; const w = el.tags?.amenity === "drinking_water"; addPoiMarker(lat, lon, w ? "🚰" : "🏪", w ? "Voda" : "Obchod", el.tags?.name || (w ? "Pitná voda" : "Obchod"), "#0891b2", w ? "camping" : "food"); });
+    }
+    async function findGravelRoads() {
+      setMobileTab("map"); clearPoiLayer(); const bbox = getMapBbox();
+      const data = await fetchOverpass(`[out:json][timeout:30];(way["highway"~"track|unclassified|tertiary"]["surface"~"gravel|fine_gravel|unpaved|dirt"](${bbox}););out geom 200;`);
+      if (!data) return;
+      const feats = data.elements.filter(el => el.type === "way" && el.geometry?.length >= 2).map(el => ({
+        type: "Feature",
+        properties: { name: el.tags?.name ? `Šotolina: ${el.tags.name}` : "Šotolina", color: "#b45309", kind: "gravel" },
+        geometry: { type: "LineString", coordinates: el.geometry.map(pt => [pt.lon, pt.lat]) }
+      }));
+      const fc = { type: "FeatureCollection", features: feats };
+      setGeoJson("tips-lines-bg-src", fc); setGeoJson("tips-lines-src", fc);
+    }
+    async function findScenicRoutes() {
+      setMobileTab("map"); clearPoiLayer(); const bbox = getMapBbox();
+      const data = await fetchOverpass(`[out:json][timeout:25];(way["scenic"="yes"](${bbox});relation["network"="no:turistveg"](${bbox}););out geom 80;`);
+      if (!data) return;
+      const feats = data.elements.filter(el => el.type === "way" && el.geometry?.length >= 2).map(el => ({
+        type: "Feature",
+        properties: { name: el.tags?.name || "Scenic trasa", color: "#e11d48", kind: "scenic" },
+        geometry: { type: "LineString", coordinates: el.geometry.map(pt => [pt.lon, pt.lat]) }
+      }));
+      setGeoJson("tips-lines-src", { type: "FeatureCollection", features: feats });
+    }
+    async function findMotoPlaces() {
+      setMobileTab("map"); clearPoiLayer(); const bbox = getMapBbox();
+      const data = await fetchOverpass(`[out:json][timeout:18];(node["shop"~"motorcycle|motorcycle_repair"](${bbox});node["club"="motorcycle"](${bbox}););out center 60;`);
+      if (!data) return;
+      data.elements.forEach(el => { const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (lat && lon) addPoiMarker(lat, lon, "🏍️", "Moto", el.tags?.name || "Moto místo", "#d97706", "road"); });
+    }
+    async function findMountainPasses() {
+      setMobileTab("map"); clearPoiLayer(); const bbox = getMapBbox();
+      const data = await fetchOverpass(`[out:json][timeout:18];(node["mountain_pass"="yes"](${bbox});node["natural"="saddle"](${bbox}););out center 80;`);
+      if (!data) return;
+      data.elements.forEach(el => { const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (lat && lon) addPoiMarker(lat, lon, "🏔️", "Průsmyk", el.tags?.name || "Průsmyk", "#475569", "road"); });
+    }
+
+    function weatherCodeToText(c) {
+      if (c === 0) return "☀️ Jasno"; if ([1, 2].includes(c)) return "⛅ Polojasno"; if (c === 3) return "☁️ Zataženo";
+      if ([45, 48].includes(c)) return "🌫️ Mlha"; if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(c)) return "🌧️ Déšť";
+      if ([71, 73, 75, 77, 85, 86].includes(c)) return "❄️ Sníh"; if ([95, 96, 99].includes(c)) return "⛈️ Bouřka";
+      return "🌡️ Aktuálně";
+    }
+    async function checkWeather() {
+      setMobileTab("map");
+      const target = (userGpsCoords && document.body.classList.contains("nav-active")) ? userGpsCoords : { lat: map.getCenter().lat, lng: map.getCenter().lng };
+      try {
+        const cw = (await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${target.lat.toFixed(4)}&longitude=${target.lng.toFixed(4)}&current_weather=true`)).json()).current_weather;
+        showPopup(target.lat, target.lng, `<div class="popup-card"><div class="popup-title">Aktuální počasí zde</div><div>${weatherCodeToText(cw.weathercode)} · ${cw.temperature} °C · vítr ${cw.windspeed} km/h</div></div>`);
+      } catch {}
+    }
+
+    async function toggleRainRadar() {
+      const btn = document.getElementById("btnRadar"), navBtn = document.getElementById("btnNavRadar");
+      if (radarActive) {
+        if (radarTimer) clearInterval(radarTimer); radarTimer = null;
+        if (map.getLayer(radarLayerId)) map.removeLayer(radarLayerId);
+        if (map.getSource("radar-src")) map.removeSource("radar-src");
+        radarActive = false; btn?.classList.remove("active-mode"); navBtn?.classList.remove("active-mode"); return;
+      }
+      setMobileTab("map");
+      try {
+        const data = await (await fetch("https://api.rainviewer.com/public/weather-maps.json")).json();
+        const frames = [...(data?.radar?.past || []).slice(-4), ...(data?.radar?.nowcast || [])];
+        if (!frames.length) return;
+        radarActive = true; btn?.classList.add("active-mode"); navBtn?.classList.add("active-mode");
+        let idx = 0;
+        const showFrame = () => {
+          const url = `${data.host}${frames[idx].path}/256/{z}/{x}/{y}/2/1_1.png`;
+          if (map.getLayer(radarLayerId)) map.removeLayer(radarLayerId);
+          if (map.getSource("radar-src")) map.removeSource("radar-src");
+          map.addSource("radar-src", { type: "raster", tiles: [url], tileSize: 256, maxzoom: 7 });
+          map.addLayer({ id: radarLayerId, type: "raster", source: "radar-src", paint: { "raster-opacity": 0.6 } });
+          idx = (idx + 1) % frames.length;
+        };
+        showFrame(); radarTimer = setInterval(showFrame, 1200);
+      } catch {}
+    }
+
+    async function triggerSosAndService() {
+      setMobileTab("map");
+      const target = (userGpsCoords && document.body.classList.contains("nav-active")) ? userGpsCoords : { lat: map.getCenter().lat, lng: map.getCenter().lng };
+      const lat = target.lat.toFixed(6), lng = target.lng.toFixed(6);
+      try { await navigator.clipboard.writeText(`SOS / Poloha: ${lat}, ${lng} | ${googleMapsUrl(lat, lng)}`); } catch (e) {}
+      showPopup(target.lat, target.lng, `<div class="popup-card"><div class="popup-title">🆘 Poloha zkopírována!</div><div>${lat}, ${lng}</div></div>`);
+    }
 
     function updateDaysStrip() {
       const pts = getPoints(), strip = document.getElementById("daysStrip");
       if (!pts.some(p => p.isOvernight) || pts.length < 2) { strip.classList.remove("visible"); strip.innerHTML = ""; return; }
       const days = []; let curKm = 0, dayNum = 1;
-      for (let i = 0; i < pts.length - 1; i++) {
-        curKm += legMetrics[i]?.km || 0;
-        if (pts[i + 1].isOvernight) { days.push(`Den ${dayNum}: ${curKm.toFixed(0)} km`); dayNum++; curKm = 0; }
-      }
+      for (let i = 0; i < pts.length - 1; i++) { curKm += legMetrics[i]?.km || 0; if (pts[i + 1].isOvernight) { days.push(`Den ${dayNum}: ${curKm.toFixed(0)} km`); dayNum++; curKm = 0; } }
       if (curKm > 0.5) days.push(`Den ${dayNum}: ${curKm.toFixed(0)} km`);
       strip.innerHTML = days.map(d => `<span>${d}</span>`).join(" · "); strip.classList.add("visible");
     }
 
     async function showElevationProfile() {
       setMobileTab("list");
-      const allCoords = []; const pts = getPoints();
+      const allCoords = [], pts = getPoints();
       for (let i = 0; i < pts.length - 1; i++) (legMetrics[i]?.coords || []).forEach(pt => allCoords.push(pt));
       if (allCoords.length < 2) return setStatus("📏 Nejdřív naplánuj trasu s alespoň 2 body.");
       setStatus("⏳ Stahuji nadmořskou výšku...");
@@ -1353,215 +1259,12 @@
       } catch { setStatus("❌ Nepodařilo se načíst výškový profil."); }
     }
 
-    function weatherCodeToText(code) {
-      if (code === 0) return "☀️ Jasno"; if ([1, 2].includes(code)) return "⛅ Polojasno"; if (code === 3) return "☁️ Zataženo";
-      if ([45, 48].includes(code)) return "🌫️ Mlha"; if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return "🌧️ Déšť";
-      if ([71, 73, 75, 77, 85, 86].includes(code)) return "❄️ Sníh"; if ([95, 96, 99].includes(code)) return "⛈️ Bouřka";
-      return "🌡️ Aktuálně";
-    }
-
-    async function checkWeather() {
-      setMobileTab("map");
-      const target = (userGpsMarker && document.body.classList.contains("nav-active")) ? userGpsMarker.getLatLng() : map.getCenter();
-      try {
-        const cw = (await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${target.lat.toFixed(4)}&longitude=${target.lng.toFixed(4)}&current_weather=true`)).json()).current_weather;
-        const msg = `${weatherCodeToText(cw.weathercode)} · ${cw.temperature} °C · vítr ${cw.windspeed} km/h`;
-        L.popup().setLatLng(target).setContent(`<div class="popup-card"><div class="popup-title">Aktuální počasí zde</div><div>${msg}</div></div>`).openOn(map);
-      } catch {}
-    }
-
-    let radarLayer = null, radarTimer = null, radarActive = false;
-    async function toggleRainRadar() {
-      const btn = document.getElementById("btnRadar"), navBtn = document.getElementById("btnNavRadar");
-      if (radarActive) {
-        if (radarTimer) clearInterval(radarTimer); radarTimer = null;
-        if (radarLayer) map.removeLayer(radarLayer); radarLayer = null;
-        radarActive = false; btn?.classList.remove("active-mode"); navBtn?.classList.remove("active-mode"); return;
-      }
-      setMobileTab("map");
-      try {
-        const data = await (await fetch("https://api.rainviewer.com/public/weather-maps.json")).json();
-        const frames = [...(data?.radar?.past || []).slice(-4).map(f => ({ ...f, isFuture: false })), ...(data?.radar?.nowcast || []).map(f => ({ ...f, isFuture: true }))];
-        radarActive = true; btn?.classList.add("active-mode"); navBtn?.classList.add("active-mode");
-        let idx = 0;
-        const showFrame = () => {
-          const f = frames[idx]; if (radarLayer) map.removeLayer(radarLayer);
-          radarLayer = L.tileLayer(`${data.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`, { opacity: 0.65, zIndex: 400, maxNativeZoom: 7, maxZoom: 19 }).addTo(map);
-          idx = (idx + 1) % frames.length;
-        };
-        showFrame(); radarTimer = setInterval(showFrame, 1200);
-      } catch {}
-    }
-
     function addTipToRoute(title, type, lat, lng, note) {
       const active = getActiveRoute();
       const newPt = { id: "p_" + Date.now(), title, type, legStyle: active.defaultLegStyle || "no_motorway", lat: Number(lat), lng: Number(lng), note: note || "", isOvernight: false };
-      setPoints([...active.points, newPt]); selectedId = newPt.id; map.closePopup(); renderAll(true);
+      setPoints([...active.points, newPt]); selectedId = newPt.id; closeActivePopup(); renderAll(true);
       sendNtfyNotification("Nový bod v North Expedition", `Přidáno do ${active.name}: ${title}`);
       setStatus(`✅ Přidáno: ${title}`);
-    }
-
-    function addPoiMarker(lat, lon, icon, label, name, color, appType, extraHtml = "", noteText = "") {
-      const marker = L.circleMarker([lat, lon], { radius: 7, color: "#fff", fillColor: color, weight: 2, fillOpacity: 1 }).addTo(tipsLayer);
-      marker.bindPopup(`
-        <div class="popup-card">
-          <div class="popup-title">${icon} ${escapeHtml(name)}</div>
-          <div class="popup-cat">${escapeHtml(label)}</div>
-          ${extraHtml}
-          <button type="button" class="popup-nav-cta tip-nav-btn">🚀 Navigovat sem z mojí polohy</button>
-          <div class="popup-actions">
-            <button type="button" class="popup-btn tip-add-btn" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">+ Přidat do trasy</button>
-            <a href="${googleMapsUrl(lat, lon)}" target="_blank" class="popup-btn">🗺️ Google</a>
-          </div>
-        </div>
-      `);
-      marker.on("popupopen", (e) => {
-        const el = e.popup.getElement(); if (!el) return;
-        const addBtn = el.querySelector(".tip-add-btn");
-        if (addBtn) addBtn.onclick = () => addTipToRoute(name, appType, lat, lon, noteText || label);
-        const navBtn = el.querySelector(".tip-nav-btn");
-        if (navBtn) navBtn.onclick = () => { map.closePopup(); navigateFromMyLocationTo(lat, lon, name); };
-      });
-    }
-
-    async function findFuelStations() {
-      setMobileTab("map"); fuelLayer.clearLayers(); const b = map.getBounds();
-      const data = await fetchOverpass(`[out:json][timeout:15];node["amenity"="fuel"](${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()});out center 50;`);
-      if (!data) return;
-      data.elements.forEach(el => {
-        const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (!lat || !lon) return;
-        const name = el.tags?.name || "Benzínka";
-        L.circleMarker([lat, lon], { radius: 7, color: "#fff", fillColor: "#e11d48", weight: 2, fillOpacity: 1 }).addTo(fuelLayer)
-          .bindPopup(`
-            <div class="popup-card">
-              <div class="popup-title">⛽ ${escapeHtml(name)}</div>
-              <button type="button" class="popup-nav-cta" data-fuel-nav="1">🚀 Navigovat sem z mojí polohy</button>
-              <div class="popup-actions">
-                <button type="button" class="popup-btn" data-fuel-add="1" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">+ Přidat do trasy</button>
-                <a href="${googleMapsUrl(lat, lon)}" target="_blank" class="popup-btn">🗺️ Google</a>
-              </div>
-            </div>
-          `)
-          .on("popupopen", (e) => {
-            const root = e.popup.getElement(); if (!root) return;
-            const nb = root.querySelector("[data-fuel-nav]");
-            if (nb) nb.onclick = () => { map.closePopup(); navigateFromMyLocationTo(lat, lon, name); };
-            const ab = root.querySelector("[data-fuel-add]");
-            if (ab) ab.onclick = () => addTipToRoute(name, "road", lat, lon, "Benzínka");
-          });
-      });
-    }
-
-    async function findRouteTips() {
-      setMobileTab("map"); tipsLayer.clearLayers(); const b = map.getBounds();
-      const bbox = `${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`;
-      const data = await fetchOverpass(`[out:json][timeout:18];(node["tourism"="camp_site"](${bbox});node["amenity"="shelter"](${bbox});node["tourism"="wilderness_hut"](${bbox});node["tourism"="viewpoint"](${bbox});node["historic"="bunker"](${bbox}););out center 60;`);
-      if (!data) return;
-      data.elements.forEach(el => {
-        const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (!lat || !lon) return;
-        const t = el.tags || {}; let icon = "📍", label = "Tip", color = "#16a34a", appType = "road";
-        if (t.tourism === "camp_site") { icon = "⛺"; label = "Kemp"; color = "#10b981"; appType = "camping"; }
-        else if (t.amenity === "shelter" || t.tourism === "wilderness_hut") { icon = "🛖"; label = "Přístřešek"; color = "#0284c7"; appType = "camping"; }
-        else if (t.tourism === "viewpoint") { icon = "👁️"; label = "Vyhlídka"; color = "#9333ea"; }
-        else if (t.historic === "bunker") { icon = "🪖"; label = "Bunkr"; color = "#f97316"; appType = "bunker"; }
-        addPoiMarker(lat, lon, icon, label, t.name || label, color, appType);
-      });
-    }
-
-    async function findAttractions() {
-      setMobileTab("map"); tipsLayer.clearLayers(); const b = map.getBounds();
-      const bbox = `${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`;
-      const data = await fetchOverpass(`[out:json][timeout:20];(node["tourism"="attraction"](${bbox});node["tourism"="museum"](${bbox});node["waterway"="waterfall"](${bbox});node["historic"~"castle|ruins|monument"](${bbox}););out center 80;`);
-      if (!data) return;
-      data.elements.forEach(el => {
-        const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (!lat || !lon) return;
-        addPoiMarker(lat, lon, "📸", "Atrakce", el.tags?.name || "Atrakce", "#9333ea", "road");
-      });
-    }
-
-    async function findFoodWater() {
-      setMobileTab("map"); tipsLayer.clearLayers(); const b = map.getBounds();
-      const bbox = `${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`;
-      const data = await fetchOverpass(`[out:json][timeout:18];(node["shop"~"supermarket|convenience"](${bbox});node["amenity"="drinking_water"](${bbox}););out center 80;`);
-      if (!data) return;
-      data.elements.forEach(el => {
-        const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (!lat || !lon) return;
-        const isW = el.tags?.amenity === "drinking_water";
-        addPoiMarker(lat, lon, isW ? "🚰" : "🏪", isW ? "Voda" : "Obchod", el.tags?.name || (isW ? "Pitná voda" : "Obchod"), "#0891b2", isW ? "camping" : "food");
-      });
-    }
-
-    async function findGravelRoads() {
-      setMobileTab("map"); tipsLayer.clearLayers(); const b = map.getBounds();
-      const bbox = `${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`;
-      const data = await fetchOverpass(`[out:json][timeout:30];(way["highway"~"track|unclassified|tertiary"]["surface"~"gravel|fine_gravel|unpaved|dirt"](${bbox}););out geom 200;`);
-      if (!data) return;
-      data.elements.forEach(el => {
-        if (el.type === "way" && Array.isArray(el.geometry) && el.geometry.length >= 2) {
-          const line = el.geometry.map(pt => [pt.lat, pt.lon]);
-          const gravelName = el.tags?.name ? `Šotolina: ${el.tags.name}` : "Šotolina";
-          L.polyline(line, { color: "#fff", weight: 7, opacity: 0.85 }).addTo(tipsLayer);
-          const gLine = L.polyline(line, { color: "#b45309", weight: 4.5, opacity: 1, dashArray: "6, 4" }).addTo(tipsLayer);
-          const mid = line[Math.floor(line.length / 2)];
-          gLine.bindPopup(`
-            <div class="popup-card">
-              <div class="popup-title">🪨 ${escapeHtml(gravelName)}</div>
-              <button type="button" class="popup-nav-cta" data-gravel-nav="1">🚀 Navigovat sem z mojí polohy</button>
-              <div class="popup-actions">
-                <button type="button" class="popup-btn" data-gravel-add="1" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">+ Přidat do trasy</button>
-                <a href="${googleMapsUrl(mid[0], mid[1])}" target="_blank" class="popup-btn">🗺️ Google</a>
-              </div>
-            </div>
-          `)
-            .on("popupopen", (e) => {
-              const root = e.popup.getElement(); if (!root) return;
-              const nb = root.querySelector("[data-gravel-nav]");
-              if (nb) nb.onclick = () => { map.closePopup(); navigateFromMyLocationTo(mid[0], mid[1], gravelName); };
-              const ab = root.querySelector("[data-gravel-add]");
-              if (ab) ab.onclick = () => addTipToRoute(gravelName, "gravel", mid[0], mid[1], "Šotolinová cesta");
-            });
-        }
-      });
-    }
-
-    async function findScenicRoutes() {
-      setMobileTab("map"); tipsLayer.clearLayers(); const b = map.getBounds();
-      const bbox = `${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`;
-      const data = await fetchOverpass(`[out:json][timeout:25];(way["scenic"="yes"](${bbox});relation["network"="no:turistveg"](${bbox}););out geom 80;`);
-      if (!data) return;
-      data.elements.forEach(el => {
-        if (el.type === "way" && Array.isArray(el.geometry)) L.polyline(el.geometry.map(pt => [pt.lat, pt.lon]), { color: "#e11d48", weight: 6 }).addTo(tipsLayer);
-      });
-    }
-
-    async function findMotoPlaces() {
-      setMobileTab("map"); tipsLayer.clearLayers(); const b = map.getBounds();
-      const bbox = `${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`;
-      const data = await fetchOverpass(`[out:json][timeout:18];(node["shop"~"motorcycle|motorcycle_repair"](${bbox});node["club"="motorcycle"](${bbox}););out center 60;`);
-      if (!data) return;
-      data.elements.forEach(el => {
-        const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (!lat || !lon) return;
-        addPoiMarker(lat, lon, "🏍️", "Moto", el.tags?.name || "Moto místo", "#d97706", "road");
-      });
-    }
-
-    async function findMountainPasses() {
-      setMobileTab("map"); tipsLayer.clearLayers(); const b = map.getBounds();
-      const bbox = `${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`;
-      const data = await fetchOverpass(`[out:json][timeout:18];(node["mountain_pass"="yes"](${bbox});node["natural"="saddle"](${bbox}););out center 80;`);
-      if (!data) return;
-      data.elements.forEach(el => {
-        const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (!lat || !lon) return;
-        addPoiMarker(lat, lon, "🏔️", "Průsmyk", el.tags?.name || "Průsmyk", "#475569", "road");
-      });
-    }
-
-    async function triggerSosAndService() {
-      setMobileTab("map");
-      const target = (userGpsMarker && document.body.classList.contains("nav-active")) ? userGpsMarker.getLatLng() : map.getCenter();
-      const lat = target.lat.toFixed(6), lng = target.lng.toFixed(6);
-      try { await navigator.clipboard.writeText(`SOS / Poloha: ${lat}, ${lng} | ${googleMapsUrl(lat, lng)}`); } catch (e) {}
-      L.popup().setLatLng(target).setContent(`<div class="popup-card"><div class="popup-title">🆘 Poloha zkopírována!</div><div>${lat}, ${lng}</div></div>`).openOn(map);
     }
 
     function speakText(text) {
@@ -1582,30 +1285,19 @@
 
     async function navigateFromToCoords(startPt, endPt, destTitle = "Cíl") {
       setStatus(`⏳ Počítám navigaci do: ${destTitle}...`);
-      if (directNavLine) { map.removeLayer(directNavLine); directNavLine = null; }
       const leg = await computeSingleLeg(startPt, endPt, getActiveRoute().defaultLegStyle || "no_motorway");
-      if (!leg || !leg.coords?.length) return alert("Nepodařilo se spočítat trasu.");
-
-      directNavLine = L.polyline(leg.coords, { color: "#16a34a", weight: 6, opacity: 0.95 }).addTo(map);
+      if (!leg?.coords?.length) return alert("Nepodařilo se spočítat trasu.");
+      setGeoJson("direct-nav-src", { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: leg.coords.map(([lat, lng]) => [lng, lat]) } }] });
       allNavSteps = leg.steps || [];
-      customNavMode = true;
-
       document.getElementById("navNextDist").textContent = `${leg.km.toFixed(1)} km`;
       document.getElementById("navNextText").textContent = `Cíl: ${destTitle}`;
       document.body.classList.add("nav-active");
-      setTimeout(() => map.invalidateSize(), 150);
-      map.fitBounds(directNavLine.getBounds(), { padding: [50, 50] });
+      setTimeout(() => { map.resize(); fitCoords(leg.coords, 60); }, 150);
       startGpsWatch();
     }
-
     async function navigateFromMyLocationTo(lat, lng, destTitle = "Cíl") {
-      try {
-        setStatus("📍 Zjišťuji tvoji GPS polohu...");
-        const myPos = await getCurrentGpsOnce();
-        await navigateFromToCoords(myPos, { lat: Number(lat), lng: Number(lng) }, destTitle);
-      } catch (e) {
-        alert("Nepodařilo se získat tvoji GPS polohu. Zkontroluj oprávnění v prohlížeči.");
-      }
+      try { setStatus("📍 Zjišťuji tvoji GPS polohu..."); const myPos = await getCurrentGpsOnce(); await navigateFromToCoords(myPos, { lat: Number(lat), lng: Number(lng) }, destTitle); }
+      catch { alert("Nepodařilo se získat tvoji GPS polohu. Zkontroluj oprávnění."); }
     }
 
     function startGpsWatch() {
@@ -1614,15 +1306,30 @@
       if (!("geolocation" in navigator)) return;
       navWatchId = navigator.geolocation.watchPosition(pos => {
         const lat = pos.coords.latitude, lng = pos.coords.longitude;
-        document.getElementById("navSpeed").textContent = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 0;
-        if (!userGpsMarker) userGpsMarker = L.circleMarker([lat, lng], { radius: 10, color: "#fff", fillColor: "#0284c7", weight: 3, fillOpacity: 1 }).addTo(map);
-        else userGpsMarker.setLatLng([lat, lng]);
-        map.setView([lat, lng], Math.max(map.getZoom(), 15));
+        const speedKmh = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 0;
+        userGpsCoords = { lat, lng };
+        document.getElementById("navSpeed").textContent = speedKmh;
+
+        if (!userGpsMarker) {
+          const el = document.createElement("div"); el.className = "gps-pin";
+          userGpsMarker = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
+        } else userGpsMarker.setLngLat([lng, lat]);
+
+        const heading = pos.coords.heading;
+        const useBearing = followBearing && typeof heading === "number" && !Number.isNaN(heading) && speedKmh > 3;
+        map.easeTo({
+          center: [lng, lat],
+          zoom: Math.max(map.getZoom(), 15.5),
+          pitch: followBearing ? 50 : 0,
+          bearing: useBearing ? heading : (followBearing ? map.getBearing() : 0),
+          duration: 450
+        });
+
         if (allNavSteps.length > 0) {
           let bestIdx = 0, bestDist = Infinity;
-          allNavSteps.forEach((st, i) => { const d = map.distance([lat, lng], [st.lat, st.lng]); if (d < bestDist) { bestDist = d; bestIdx = i; } });
+          allNavSteps.forEach((st, i) => { const d = distMeters(lat, lng, st.lat, st.lng); if (d < bestDist) { bestDist = d; bestIdx = i; } });
           const nextStep = allNavSteps[Math.min(bestIdx + 1, allNavSteps.length - 1)];
-          const distToNext = Math.round(map.distance([lat, lng], [nextStep.lat, nextStep.lng]));
+          const distToNext = Math.round(distMeters(lat, lng, nextStep.lat, nextStep.lng));
           document.getElementById("navNextDist").textContent = distToNext > 1000 ? `${(distToNext / 1000).toFixed(1)} km` : `${distToNext} m`;
           document.getElementById("navNextText").textContent = nextStep.text;
           if (distToNext < 180 && lastSpokenStepIdx !== bestIdx + 1) { lastSpokenStepIdx = bestIdx + 1; speakText(`Za ${distToNext} metrů ${nextStep.text}`); }
@@ -1630,21 +1337,19 @@
       }, () => {}, { enableHighAccuracy: true, maximumAge: 1000 });
     }
 
+    let navCurrentTargetIdx = 1;
     function startNavigation() {
-      const pts = getPoints();
-      if (pts.length < 2) { alert("Nejdřív naplánuj trasu s alespoň 2 body."); return; }
-      customNavMode = false;
-      navCurrentTargetIdx = 1;
-      if (directNavLine) { map.removeLayer(directNavLine); directNavLine = null; }
-      document.body.classList.add("nav-active"); setTimeout(() => map.invalidateSize(), 150);
+      const pts = getPoints(); if (pts.length < 2) return alert("Nejdřív naplánuj trasu s alespoň 2 body.");
+      navCurrentTargetIdx = 1; setGeoJson("direct-nav-src", emptyFC());
+      document.body.classList.add("nav-active");
+      setTimeout(() => { map.resize(); map.easeTo({ pitch: followBearing ? 50 : 0, duration: 400 }); }, 150);
       startGpsWatch();
     }
-
     function stopNavigation() {
       if (navWatchId !== null) { navigator.geolocation.clearWatch(navWatchId); navWatchId = null; }
-      if (directNavLine) { map.removeLayer(directNavLine); directNavLine = null; }
-      customNavMode = false;
-      document.body.classList.remove("nav-active"); setTimeout(() => map.invalidateSize(), 150);
+      setGeoJson("direct-nav-src", emptyFC());
+      document.body.classList.remove("nav-active");
+      setTimeout(() => { map.resize(); map.easeTo({ pitch: 0, bearing: 0, duration: 400 }); }, 150);
     }
 
     function setMapNavPickMode(target) {
@@ -1654,75 +1359,50 @@
       const hint = document.getElementById("mapNavPickHint");
       if (mapNavPickTarget === "from") { hint.textContent = "Klepni do mapy pro výběr STARTU (Z)…"; hint.classList.add("visible"); }
       else if (mapNavPickTarget === "to") { hint.textContent = "Klepni do mapy pro výběr CÍLE (Do)…"; hint.classList.add("visible"); }
-      else { hint.classList.remove("visible"); }
+      else hint.classList.remove("visible");
     }
 
     document.getElementById("btnToggleMapNavOverlay").addEventListener("click", (e) => {
-      const box = document.getElementById("mapNavOverlay");
-      box.classList.toggle("collapsed");
+      const box = document.getElementById("mapNavOverlay"); box.classList.toggle("collapsed");
       e.target.textContent = box.classList.contains("collapsed") ? "Rozbalit ▾" : "Sbalit ▴";
     });
     document.getElementById("btnPickMapNavFrom").addEventListener("click", () => setMapNavPickMode("from"));
     document.getElementById("btnPickMapNavTo").addEventListener("click", () => setMapNavPickMode("to"));
-    document.getElementById("btnMapNavUseGps").addEventListener("click", () => {
-      document.getElementById("mapNavFromInput").value = "Moje poloha";
-    });
-
+    document.getElementById("btnMapNavUseGps").addEventListener("click", () => { document.getElementById("mapNavFromInput").value = "Moje poloha"; });
     document.getElementById("btnMapNavGo").addEventListener("click", async () => {
-      const fromRaw = document.getElementById("mapNavFromInput").value.trim();
-      const toRaw = document.getElementById("mapNavToInput").value.trim();
-      if (!toRaw) return alert("Zadej cíl (souřadnice, Post Code, místo) nebo ho vyber šipkou na mapě.");
-
+      const fromRaw = document.getElementById("mapNavFromInput").value.trim(), toRaw = document.getElementById("mapNavToInput").value.trim();
+      if (!toRaw) return alert("Zadej cíl nebo ho vyber šipkou na mapě.");
       let startPt = null;
       if (!fromRaw || fromRaw.toLowerCase().includes("moje poloha") || fromRaw.toLowerCase() === "gps") {
-        try { startPt = await getCurrentGpsOnce(); }
-        catch { return alert("Nepodařilo se získat GPS polohu."); }
-      } else {
-        startPt = await resolveCoordsOrPlusCode(fromRaw);
-        if (!startPt) return alert("Nepodařilo se najít výchozí bod (Z).");
-      }
-
-      const endPt = await resolveCoordsOrPlusCode(toRaw);
-      if (!endPt) return alert("Nepodařilo se najít cílový bod (Do).");
-
+        try { startPt = await getCurrentGpsOnce(); } catch { return alert("Nepodařilo se získat GPS polohu."); }
+      } else { startPt = await resolveCoordsOrPlusCode(fromRaw); if (!startPt) return alert("Výchozí bod nenalezen."); }
+      const endPt = await resolveCoordsOrPlusCode(toRaw); if (!endPt) return alert("Cílový bod nenalezen.");
       await navigateFromToCoords(startPt, endPt, toRaw);
     });
 
+    document.getElementById("btnToggleFollowBearing").addEventListener("click", (e) => {
+      followBearing = !followBearing;
+      e.target.style.background = followBearing ? "#0284c7" : "#1e293b";
+      if (!followBearing) map.easeTo({ bearing: 0, pitch: 0, duration: 350 });
+      else map.easeTo({ pitch: 50, duration: 350 });
+    });
+
     document.getElementById("btnNavNextPoint").addEventListener("click", () => {
-      const pts = getPoints();
-      if (pts.length < 2) return;
+      const pts = getPoints(); if (pts.length < 2) return;
       navCurrentTargetIdx = Math.min(navCurrentTargetIdx + 1, pts.length - 1);
-      const target = pts[navCurrentTargetIdx];
-      navigateFromMyLocationTo(target.lat, target.lng, `${navCurrentTargetIdx + 1}. ${target.title}`);
+      const t = pts[navCurrentTargetIdx];
+      navigateFromMyLocationTo(t.lat, t.lng, `${navCurrentTargetIdx + 1}. ${t.title}`);
     });
-
     document.getElementById("btnNavUseGps").addEventListener("click", async () => {
-      const statusBox = document.getElementById("customNavStatus");
-      statusBox.textContent = "📍 Zjišťuji GPS polohu...";
-      statusBox.classList.add("visible");
-      try {
-        const pos = await getCurrentGpsOnce();
-        document.getElementById("navFromSelect").value = "gps";
-        statusBox.textContent = `✅ GPS nalezena: ${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)}`;
-      } catch {
-        statusBox.textContent = "❌ GPS není dostupná.";
-      }
+      const sb = document.getElementById("customNavStatus"); sb.textContent = "📍 Zjišťuji GPS..."; sb.classList.add("visible");
+      try { const p = await getCurrentGpsOnce(); document.getElementById("navFromSelect").value = "gps"; sb.textContent = `✅ GPS: ${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`; }
+      catch { sb.textContent = "❌ GPS není dostupná."; }
     });
-
     document.getElementById("btnStartCustomNav").addEventListener("click", async () => {
-      const pts = getPoints();
-      const fromVal = document.getElementById("navFromSelect").value;
-      const toIdx = Number(document.getElementById("navToSelect").value);
-      const dest = pts[toIdx];
+      const pts = getPoints(), fv = document.getElementById("navFromSelect").value, ti = Number(document.getElementById("navToSelect").value), dest = pts[ti];
       if (!dest) return alert("Vyber cílový bod.");
-
-      if (fromVal === "gps") {
-        await navigateFromMyLocationTo(dest.lat, dest.lng, `${toIdx + 1}. ${dest.title}`);
-      } else {
-        const startPt = pts[Number(fromVal)];
-        if (!startPt) return alert("Vyber startovní bod.");
-        await navigateFromToCoords(startPt, dest, `${toIdx + 1}. ${dest.title}`);
-      }
+      if (fv === "gps") await navigateFromMyLocationTo(dest.lat, dest.lng, `${ti + 1}. ${dest.title}`);
+      else { const sp = pts[Number(fv)]; if (sp) await navigateFromToCoords(sp, dest, `${ti + 1}. ${dest.title}`); }
     });
 
     function loadCustomLinks() { try { return JSON.parse(localStorage.getItem(CUSTOM_LINKS_KEY) || "[]"); } catch { return []; } }
@@ -1732,31 +1412,29 @@
       const links = loadCustomLinks();
       c.innerHTML = links.length ? "" : `<span style="font-size:11px; color:var(--muted);">Zatím bez vlastních odkazů.</span>`;
       links.forEach((item, idx) => {
-        const wrap = document.createElement("span"); wrap.style.cssText = "display:inline-flex; align-items:center; gap:2px;";
-        wrap.innerHTML = `<a class="btn-link small" href="${escapeHtml(item.url)}" target="_blank">🌐 ${escapeHtml(item.name)}</a><button type="button" class="small danger" style="padding:3px 6px;" data-del-link="${idx}">✕</button>`;
-        c.appendChild(wrap);
+        const w = document.createElement("span"); w.style.cssText = "display:inline-flex; align-items:center; gap:2px;";
+        w.innerHTML = `<a class="btn-link small" href="${escapeHtml(item.url)}" target="_blank">🌐 ${escapeHtml(item.name)}</a><button type="button" class="small danger" style="padding:3px 6px;" data-del-link="${idx}">✕</button>`;
+        c.appendChild(w);
       });
     }
-
     document.getElementById("customLinkForm")?.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const name = document.getElementById("customLinkName").value.trim(); let url = document.getElementById("customLinkUrl").value.trim();
-      if (!name || !url) return; if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-      const links = loadCustomLinks(); links.push({ name, url }); saveCustomLinks(links); e.target.reset(); renderCustomLinks();
+      e.preventDefault(); const n = document.getElementById("customLinkName").value.trim(); let u = document.getElementById("customLinkUrl").value.trim();
+      if (!n || !u) return; if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+      const l = loadCustomLinks(); l.push({ name: n, url: u }); saveCustomLinks(l); e.target.reset(); renderCustomLinks();
     });
     document.getElementById("customLinksList")?.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-del-link]"); if (!btn) return;
-      const links = loadCustomLinks(); links.splice(Number(btn.dataset.delLink), 1); saveCustomLinks(links); renderCustomLinks();
+      const b = e.target.closest("[data-del-link]"); if (!b) return;
+      const l = loadCustomLinks(); l.splice(Number(b.dataset.delLink), 1); saveCustomLinks(l); renderCustomLinks();
     });
 
     function updateCountStats() {
-      const entries = getScopedEntries(), visibleCount = entries.filter(e => matchesFilter(e.point)).length;
-      document.getElementById("countStats").textContent = (filterType !== "all" || filterQuery) ? `Nalezeno: ${visibleCount} / ${entries.length}` : `Bodů: ${entries.length}`;
+      const entries = getScopedEntries(), vc = entries.filter(e => matchesFilter(e.point)).length;
+      document.getElementById("countStats").textContent = (filterType !== "all" || filterQuery) ? `Nalezeno: ${vc} / ${entries.length}` : `Bodů: ${entries.length}`;
     }
 
     async function updateRouteGeometry() {
       const pts = getPoints(), seq = ++routeRequestSeq;
-      updateCountStats(); renderImportedTrack(); legMetrics = {}; allNavSteps = [];
+      updateCountStats(); legMetrics = {}; allNavSteps = [];
       if (pts.length < 2) { drawAllLegs(); renderList(); updateDaysStrip(); document.getElementById("routeStats").textContent = "–"; return; }
       const results = [];
       for (let i = 0; i < pts.length - 1; i++) {
@@ -1767,7 +1445,7 @@
       let totalKm = 0, totalSec = 0, anySec = false;
       results.forEach((res, idx) => {
         legMetrics[idx] = res; if (Array.isArray(res.steps)) allNavSteps.push(...res.steps);
-        totalKm += res.km || 0; if (typeof res.durationSec === "number" && !Number.isNaN(res.durationSec)) { totalSec += res.durationSec; anySec = true; }
+        totalKm += res.km || 0; if (typeof res.durationSec === "number") { totalSec += res.durationSec; anySec = true; }
       });
       drawAllLegs(); renderList(); updateDaysStrip();
       document.getElementById("routeStats").textContent = `${totalKm.toFixed(1)} km${anySec ? ` · ~${formatDuration(totalSec)}` : ""}`;
@@ -1776,24 +1454,22 @@
 
     function movePointToIndex(id, targetIdx) {
       const pts = [...getPoints()], fromIdx = pts.findIndex(p => p.id === id); if (fromIdx === -1) return;
-      const clampedTarget = Math.max(0, Math.min(pts.length - 1, Number(targetIdx))); if (fromIdx === clampedTarget) return;
-      const [moved] = pts.splice(fromIdx, 1); pts.splice(clampedTarget, 0, moved); setPoints(pts); selectedId = moved.id;
+      const clamped = Math.max(0, Math.min(pts.length - 1, Number(targetIdx))); if (fromIdx === clamped) return;
+      const [moved] = pts.splice(fromIdx, 1); pts.splice(clamped, 0, moved); setPoints(pts); selectedId = moved.id;
       saveState(true); populateTwoPointSelectors(); renderMarkers(); updateRouteGeometry();
     }
-
     function startEditPoint(id) {
       const pt = getPoints().find(p => p.id === id); if (!pt) return;
-      map.closePopup(); selectedId = id; editingId = pt.id;
+      closeActivePopup(); selectedId = id; editingId = pt.id;
       document.getElementById("titleInput").value = pt.title; document.getElementById("typeInput").value = pt.type;
       document.getElementById("coordsInput").value = `${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}`;
       document.getElementById("noteInput").value = pt.note || ""; document.getElementById("overnightInput").checked = !!pt.isOvernight;
       document.getElementById("submitBtn").textContent = "💾 Uložit změny bodu"; document.getElementById("cancelEditBtn").style.display = "inline-block";
       setMobileTab("add");
     }
-
     function deletePointById(id) {
       const pts = getPoints(), idx = pts.findIndex(p => p.id === id); if (idx === -1) return;
-      map.closePopup(); const next = [...pts]; next.splice(idx, 1); setPoints(next);
+      closeActivePopup(); const next = [...pts]; next.splice(idx, 1); setPoints(next);
       if (selectedId === id) selectedId = null; if (editingId === id) resetForm();
       clearCustomTwoPointOverlay(); renderAll(true);
     }
@@ -1810,46 +1486,46 @@
       document.getElementById("scopeCurrentBtn").classList.toggle("active", filterScope === "current");
       document.getElementById("scopeAllBtn").classList.toggle("active", filterScope === "all");
     }
-
     function applyFilterView() { renderFilterChips(); updateCountStats(); renderList(); renderMarkers(); }
 
     function renderMarkers() {
-      const entries = getScopedEntries(); markersLayer.clearLayers();
-      entries.forEach(({ point: pt, indexInRoute: idx, routeName, isCurrentRoute }) => {
+      routeMarkers.forEach(m => m.remove()); routeMarkers = [];
+      const entries = getScopedEntries();
+      entries.forEach(({ point: pt, indexInRoute: idx, isCurrentRoute }) => {
         if (!matchesFilter(pt)) return;
         const info = typeInfo(pt.type), isSelected = pt.id === selectedId && isCurrentRoute;
-        const coordText = `${Number(pt.lat).toFixed(6)}, ${Number(pt.lng).toFixed(6)}`;
-        const marker = L.marker([pt.lat, pt.lng], { icon: L.divIcon({ className: "", html: `<div class="moto-pin ${isSelected ? "selected" : ""}" style="background:${info.color};">${pt.isOvernight ? "🌙" : info.icon}</div>`, iconSize: [0, 0], iconAnchor: [0, 0] }) });
-        marker.bindTooltip(`${idx + 1}. ${info.icon} ${pt.title}`, { direction: "top" });
-        marker.bindPopup(`
-          <div class="popup-card">
-            <div class="popup-title">${idx + 1}. ${info.icon} ${escapeHtml(pt.title)}</div>
-            <div class="popup-cat">${escapeHtml(info.text)}${pt.isOvernight ? " · 🌙 Nocleh" : ""}</div>
-            ${pt.note ? `<div class="popup-note">${escapeHtml(pt.note)}</div>` : ""}
-            <div class="popup-coords-box"><span>${coordText}</span></div>
-            <button type="button" class="popup-nav-cta" data-popup-action="nav-here" data-id="${escapeHtml(pt.id)}">🚀 Navigovat sem z mojí polohy</button>
-            <a href="${googleMapsUrl(pt.lat, pt.lng)}" target="_blank" class="popup-google-cta">🗺️ Otevřít v Mapách Google</a>
-            ${isCurrentRoute ? `<div class="popup-actions"><button type="button" class="popup-btn" data-popup-action="set-start" data-idx="${idx}">🟢 Start (Z)</button><button type="button" class="popup-btn" data-popup-action="edit" data-id="${escapeHtml(pt.id)}">✏️ Upravit</button><button type="button" class="popup-btn del" data-popup-action="delete" data-id="${escapeHtml(pt.id)}">🗑️</button></div>` : ""}
-          </div>
-        `, { maxWidth: 300 });
-        marker.on("popupopen", (e) => {
-          const el = e.popup.getElement(); if (!el) return;
-          el.querySelectorAll("[data-popup-action]").forEach((btn) => {
-            btn.addEventListener("click", (ev) => {
-              ev.preventDefault(); ev.stopPropagation();
-              const act = btn.dataset.popupAction;
-              if (act === "nav-here") { map.closePopup(); navigateFromMyLocationTo(pt.lat, pt.lng, pt.title); }
-              else if (act === "set-start") {
-                document.getElementById("navFromSelect").value = btn.dataset.idx;
-                document.getElementById("mapNavFromInput").value = `${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}`;
-                map.closePopup(); setStatus(`Start (Z) nastaven na: ${pt.title}`);
-              }
-              else if (act === "edit") startEditPoint(btn.dataset.id);
-              else if (act === "delete") deletePointById(btn.dataset.id);
+        const el = document.createElement("div");
+        el.className = `moto-pin${isSelected ? " selected" : ""}`;
+        el.style.background = info.color;
+        el.textContent = pt.isOvernight ? "🌙" : info.icon;
+        el.title = `${idx + 1}. ${pt.title}`;
+        const mk = new maplibregl.Marker({ element: el }).setLngLat([pt.lng, pt.lat]).addTo(map);
+        el.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const coordText = `${Number(pt.lat).toFixed(6)}, ${Number(pt.lng).toFixed(6)}`;
+          showPopup(pt.lat, pt.lng, `
+            <div class="popup-card">
+              <div class="popup-title">${idx + 1}. ${info.icon} ${escapeHtml(pt.title)}</div>
+              <div class="popup-cat">${escapeHtml(info.text)}${pt.isOvernight ? " · 🌙 Nocleh" : ""}</div>
+              ${pt.note ? `<div class="popup-note">${escapeHtml(pt.note)}</div>` : ""}
+              <div class="popup-coords-box"><span>${coordText}</span></div>
+              <button type="button" class="popup-nav-cta" data-pa="nav-here">🚀 Navigovat sem z mojí polohy</button>
+              <a href="${googleMapsUrl(pt.lat, pt.lng)}" target="_blank" class="popup-google-cta">🗺️ Otevřít v Mapách Google</a>
+              ${isCurrentRoute ? `<div class="popup-actions"><button type="button" class="popup-btn" data-pa="set-start">🟢 Start (Z)</button><button type="button" class="popup-btn" data-pa="edit">✏️ Upravit</button><button type="button" class="popup-btn del" data-pa="delete">🗑️</button></div>` : ""}
+            </div>
+          `, (root) => {
+            root.querySelectorAll("[data-pa]").forEach(btn => {
+              btn.onclick = () => {
+                const act = btn.dataset.pa;
+                if (act === "nav-here") { closeActivePopup(); navigateFromMyLocationTo(pt.lat, pt.lng, pt.title); }
+                else if (act === "set-start") { document.getElementById("navFromSelect").value = String(idx); document.getElementById("mapNavFromInput").value = coordText; closeActivePopup(); setStatus(`Start (Z) nastaven na: ${pt.title}`); }
+                else if (act === "edit") startEditPoint(pt.id);
+                else if (act === "delete") deletePointById(pt.id);
+              };
             });
           });
         });
-        marker.addTo(markersLayer);
+        routeMarkers.push(mk);
       });
     }
 
@@ -1857,10 +1533,9 @@
       if (!isCurrentRoute || idx >= totalPts - 1) return "";
       const currentStyle = LEG_STYLES[pt.legStyle] ? pt.legStyle : "no_motorway", m = legMetrics[idx];
       const metricText = m ? `${m.km.toFixed(1)} km${typeof m.durationSec === "number" ? ` · ~${formatDuration(m.durationSec)}` : ""}` : "...";
-      const optionsHtml = Object.entries(LEG_STYLES).map(([k, cfg]) => `<option value="${k}" ${k === currentStyle ? "selected" : ""}>${escapeHtml(cfg.label)}</option>`).join("");
-      return `<div class="leg-bar"><div><span>Úsek ${idx + 1}→${idx + 2}: </span><select class="leg-style-select" data-leg-idx="${idx}">${optionsHtml}</select></div><span class="leg-meta">${escapeHtml(metricText)}</span></div>`;
+      const opts = Object.entries(LEG_STYLES).map(([k, cfg]) => `<option value="${k}" ${k === currentStyle ? "selected" : ""}>${escapeHtml(cfg.label)}</option>`).join("");
+      return `<div class="leg-bar"><div><span>Úsek ${idx + 1}→${idx + 2}: </span><select class="leg-style-select" data-leg-idx="${idx}">${opts}</select></div><span class="leg-meta">${escapeHtml(metricText)}</span></div>`;
     }
-
     function buildPositionOptions(total, currentIdx) {
       let html = ""; for (let i = 0; i < total; i++) html += `<option value="${i}" ${i === currentIdx ? "selected" : ""}>#${i + 1}</option>`;
       return html;
@@ -1888,9 +1563,9 @@
           <div class="point-actions">
             <button class="small green" data-action="nav-here" data-id="${pt.id}">🚀 Sem</button>
             ${isCurrentRoute ? `
-              <button class="small" data-action="top" data-id="${pt.id}" title="Až nahoru" ${idx === 0 ? "disabled" : ""}>⤒</button>
-              <button class="small" data-action="up" data-id="${pt.id}" title="Nahoru" ${idx === 0 ? "disabled" : ""}>↑</button>
-              <button class="small" data-action="down" data-id="${pt.id}" title="Dolů" ${idx === totalInRoute - 1 ? "disabled" : ""}>↓</button>
+              <button class="small" data-action="top" data-id="${pt.id}" ${idx === 0 ? "disabled" : ""}>⤒</button>
+              <button class="small" data-action="up" data-id="${pt.id}" ${idx === 0 ? "disabled" : ""}>↑</button>
+              <button class="small" data-action="down" data-id="${pt.id}" ${idx === totalInRoute - 1 ? "disabled" : ""}>↓</button>
               <button class="small" data-action="toggle-night" data-id="${pt.id}">${pt.isOvernight ? "☀️" : "🌙"}</button>
               <button class="small" data-action="edit" data-id="${pt.id}">Upravit</button>
               <button class="small danger" data-action="delete" data-id="${pt.id}">Smazat</button>
@@ -1910,7 +1585,7 @@
         btn.textContent = `${rt.name} (${rt.points.length})`;
         btn.addEventListener("click", () => {
           state.activeRouteId = rt.id; selectedId = null; clearCustomTwoPointOverlay(); resetForm(); saveState(false); renderAll(false);
-          if (rt.points[0]) map.setView([rt.points[0].lat, rt.points[0].lng], 6);
+          if (rt.points[0]) map.flyTo({ center: [rt.points[0].lng, rt.points[0].lat], zoom: 6 });
         });
         bar.appendChild(btn);
       });
@@ -1923,38 +1598,38 @@
     async function resolveCoordsOrPlusCode(raw) {
       const trimmed = raw.trim(); if (!trimmed) return null;
       const direct = parseDirectLatLng(trimmed); if (direct) return direct;
-      const tokenMatch = trimmed.match(/\b([23456789CFGHJMPQRVWX0+]{4,12}\+[23456789CFGHJMPQRVWX0]{0,6})\b/i);
-      if (tokenMatch) {
-        const codeToken = tokenMatch[1].toUpperCase();
-        if (codeToken.length >= 8 && olcValid(codeToken)) return olcDecodeFull(codeToken);
-        const recovered = olcRecoverNearest(codeToken, map.getCenter().lat, map.getCenter().lng);
-        if (recovered) return recovered;
+      const tm = trimmed.match(/\b([23456789CFGHJMPQRVWX0+]{4,12}\+[23456789CFGHJMPQRVWX0]{0,6})\b/i);
+      if (tm) {
+        const ct = tm[1].toUpperCase();
+        if (ct.length >= 8 && olcValid(ct)) return olcDecodeFull(ct);
+        const rec = olcRecoverNearest(ct, map.getCenter().lat, map.getCenter().lng); if (rec) return rec;
       }
       return await geocodePlaceText(trimmed);
     }
 
+    // Event bindings
     document.getElementById("btnStartNav").addEventListener("click", startNavigation);
     document.getElementById("btnStopNav").addEventListener("click", stopNavigation);
     document.getElementById("btnWeather").addEventListener("click", checkWeather);
     document.getElementById("btnNavWeather").addEventListener("click", checkWeather);
     document.getElementById("btnRadar").addEventListener("click", toggleRainRadar);
-    document.getElementById("btnNavRadar")?.addEventListener("click", toggleRainRadar);
+    document.getElementById("btnNavRadar").addEventListener("click", toggleRainRadar);
     document.getElementById("btnFindFuel").addEventListener("click", findFuelStations);
     document.getElementById("btnNavFuel").addEventListener("click", findFuelStations);
     document.getElementById("btnFindTips").addEventListener("click", findRouteTips);
     document.getElementById("btnNavTips").addEventListener("click", findRouteTips);
     document.getElementById("btnFindAttractions").addEventListener("click", findAttractions);
-    document.getElementById("btnNavAttractions")?.addEventListener("click", findAttractions);
+    document.getElementById("btnNavAttractions").addEventListener("click", findAttractions);
     document.getElementById("btnFindFoodWater").addEventListener("click", findFoodWater);
-    document.getElementById("btnNavFoodWater")?.addEventListener("click", findFoodWater);
+    document.getElementById("btnNavFoodWater").addEventListener("click", findFoodWater);
     document.getElementById("btnFindScenic").addEventListener("click", findScenicRoutes);
     document.getElementById("btnFindGravel").addEventListener("click", findGravelRoads);
     document.getElementById("btnFindMoto").addEventListener("click", findMotoPlaces);
-    document.getElementById("btnFindPasses")?.addEventListener("click", findMountainPasses);
+    document.getElementById("btnFindPasses").addEventListener("click", findMountainPasses);
     document.getElementById("btnElevation").addEventListener("click", showElevationProfile);
     document.getElementById("btnCloseElevation").addEventListener("click", () => document.getElementById("elevationBox").classList.remove("visible"));
     document.getElementById("btnSos").addEventListener("click", triggerSosAndService);
-    document.getElementById("btnNavSos")?.addEventListener("click", triggerSosAndService);
+    document.getElementById("btnNavSos").addEventListener("click", triggerSosAndService);
     document.getElementById("btnToggleFuelRange").addEventListener("click", () => { drawFuelRangeMarkers(); setMobileTab("map"); });
     document.getElementById("btnClearFuelRange").addEventListener("click", clearFuelRangeMarkers);
     document.getElementById("btnToggleVoice").addEventListener("click", (e) => { navVoiceEnabled = !navVoiceEnabled; e.target.textContent = navVoiceEnabled ? "🔊" : "🔇"; });
@@ -1965,16 +1640,15 @@
     });
 
     document.getElementById("pointsList").addEventListener("change", (e) => {
-      const moveSel = e.target.closest(".pos-select"); if (moveSel) return movePointToIndex(moveSel.dataset.moveId, Number(moveSel.value));
-      const legSel = e.target.closest(".leg-style-select");
-      if (legSel) { const pts = getPoints(); if (pts[Number(legSel.dataset.legIdx)]) { pts[Number(legSel.dataset.legIdx)].legStyle = legSel.value; saveState(true); updateRouteGeometry(); } }
+      const ms = e.target.closest(".pos-select"); if (ms) return movePointToIndex(ms.dataset.moveId, Number(ms.value));
+      const ls = e.target.closest(".leg-style-select");
+      if (ls) { const pts = getPoints(); if (pts[Number(ls.dataset.legIdx)]) { pts[Number(ls.dataset.legIdx)].legStyle = ls.value; saveState(true); updateRouteGeometry(); } }
     });
-
     document.getElementById("pointsList").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-action]"); if (!btn) return;
       const action = btn.dataset.action, id = btn.dataset.id, pts = getPoints(), idx = pts.findIndex(p => p.id === id);
       if (idx === -1) return;
-      if (action === "focus") { selectedId = id; setMobileTab("map"); map.setView([pts[idx].lat, pts[idx].lng], Math.max(map.getZoom(), 12)); renderMarkers(); }
+      if (action === "focus") { selectedId = id; setMobileTab("map"); map.flyTo({ center: [pts[idx].lng, pts[idx].lat], zoom: Math.max(map.getZoom(), 12) }); renderMarkers(); }
       else if (action === "nav-here") navigateFromMyLocationTo(pts[idx].lat, pts[idx].lng, pts[idx].title);
       else if (action === "top" && idx > 0) movePointToIndex(id, 0);
       else if (action === "up" && idx > 0) movePointToIndex(id, idx - 1);
@@ -1985,13 +1659,12 @@
     });
 
     document.getElementById("btnCalcTwoPoints").addEventListener("click", async () => {
-      const pts = getPoints(), fromIdx = Number(document.getElementById("segFromSelect").value), toIdx = Number(document.getElementById("segToSelect").value), style = document.getElementById("segDirectStyleSelect").value;
-      if (!pts[fromIdx] || !pts[toIdx] || fromIdx === toIdx) return;
-      const a = pts[fromIdx], b = pts[toIdx], res = await computeSingleLeg(a, b, style);
-      customTwoPointResult = { ...res, fromTitle: `${fromIdx + 1}. ${a.title}`, toTitle: `${toIdx + 1}. ${b.title}` };
-      renderCustomTwoPointOverlay(); setMobileTab("map"); map.fitBounds(L.latLngBounds([[a.lat, a.lng], [b.lat, b.lng]]), { padding: [50, 50] });
+      const pts = getPoints(), fi = Number(document.getElementById("segFromSelect").value), ti = Number(document.getElementById("segToSelect").value), st = document.getElementById("segDirectStyleSelect").value;
+      if (!pts[fi] || !pts[ti] || fi === ti) return;
+      const a = pts[fi], b = pts[ti], res = await computeSingleLeg(a, b, st);
+      customTwoPointResult = { ...res, fromTitle: `${fi + 1}. ${a.title}`, toTitle: `${ti + 1}. ${b.title}` };
+      renderCustomTwoPointOverlay(); setMobileTab("map"); fitCoords([[a.lat, a.lng], [b.lat, b.lng]], 50);
     });
-
     document.getElementById("btnClearTwoPoints").addEventListener("click", clearCustomTwoPointOverlay);
     document.getElementById("scopeCurrentBtn").addEventListener("click", () => { filterScope = "current"; applyFilterView(); });
     document.getElementById("scopeAllBtn").addEventListener("click", () => { filterScope = "all"; applyFilterView(); });
@@ -1999,13 +1672,10 @@
     document.getElementById("btnClearFilter").addEventListener("click", () => { filterType = "all"; filterQuery = ""; document.getElementById("filterTextInput").value = ""; applyFilterView(); });
 
     document.getElementById("btnFindPlace").addEventListener("click", async () => {
-      const coordsInput = document.getElementById("coordsInput"), titleInput = document.getElementById("titleInput");
-      const query = coordsInput.value.trim() || titleInput.value.trim(); if (!query) return;
-      const coords = await resolveCoordsOrPlusCode(query); if (!coords) return alert("Polohu se nepodařilo dohledat.");
-      coordsInput.value = `${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}`;
-      showTempPin(coords.lat, coords.lng, titleInput.value.trim() || query);
+      const ci = document.getElementById("coordsInput"), ti = document.getElementById("titleInput"), q = ci.value.trim() || ti.value.trim();
+      if (!q) return; const c = await resolveCoordsOrPlusCode(q); if (!c) return alert("Polohu se nepodařilo dohledat.");
+      ci.value = `${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}`; showTempPin(c.lat, c.lng, ti.value.trim() || q);
     });
-
     document.getElementById("pointForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const title = document.getElementById("titleInput").value.trim(), type = document.getElementById("typeInput").value;
@@ -2013,13 +1683,10 @@
       const note = document.getElementById("noteInput").value.trim(), isOvernight = document.getElementById("overnightInput").checked;
       if (!title || !coords) return alert("Zadej platný název a souřadnice.");
       const active = getActiveRoute(), pts = active.points;
-      if (editingId) {
-        setPoints(pts.map(p => p.id === editingId ? { ...p, title, type, lat: coords.lat, lng: coords.lng, note, isOvernight } : p));
-        selectedId = editingId;
-      } else {
+      if (editingId) { setPoints(pts.map(p => p.id === editingId ? { ...p, title, type, lat: coords.lat, lng: coords.lng, note, isOvernight } : p)); selectedId = editingId; }
+      else {
         const newPt = { id: "p_" + Date.now(), title, type, legStyle: active.defaultLegStyle || "no_motorway", lat: coords.lat, lng: coords.lng, note, isOvernight };
-        setPoints([...pts, newPt]);
-        selectedId = newPt.id;
+        setPoints([...pts, newPt]); selectedId = newPt.id;
         sendNtfyNotification("Nový bod v North Expedition", `Přidáno do ${active.name}: ${title}`);
       }
       resetForm(); renderAll(true); setMobileTab("list");
@@ -2034,13 +1701,12 @@
     document.getElementById("cancelEditBtn").addEventListener("click", () => { resetForm(); setMobileTab("list"); });
 
     document.getElementById("btnAddRouteTab").addEventListener("click", () => {
-      const name = prompt("Název nové trasy:", `Trasa ${state.routes.length + 1}`); if (!name?.trim()) return;
-      const rt = { id: "trasa_" + Date.now(), name: name.trim(), defaultLegStyle: "no_motorway", points: [] };
+      const n = prompt("Název nové trasy:", `Trasa ${state.routes.length + 1}`); if (!n?.trim()) return;
+      const rt = { id: "trasa_" + Date.now(), name: n.trim(), defaultLegStyle: "no_motorway", points: [] };
       state.routes.push(rt); state.activeRouteId = rt.id; selectedId = null; resetForm(); renderAll(true);
     });
     document.getElementById("btnRenameRouteTab").addEventListener("click", () => {
-      const rt = getActiveRoute(), next = prompt("Nový název trasy:", rt.name); if (!next?.trim()) return;
-      rt.name = next.trim(); renderAll(true);
+      const rt = getActiveRoute(), n = prompt("Nový název trasy:", rt.name); if (!n?.trim()) return; rt.name = n.trim(); renderAll(true);
     });
     document.getElementById("btnDeleteRouteTab").addEventListener("click", () => {
       if (state.routes.length <= 1) return; const rt = getActiveRoute(); if (!confirm(`Smazat trasu "${rt.name}"?`)) return;
@@ -2052,7 +1718,6 @@
       const rt = getActiveRoute(), st = rt.defaultLegStyle || "no_motorway";
       rt.points = rt.points.map(p => ({ ...p, legStyle: st })); saveState(true); renderList(); updateRouteGeometry();
     });
-
     document.getElementById("btnPickMap").addEventListener("click", (e) => {
       pickFromMapMode = !pickFromMapMode; e.target.classList.toggle("active-mode", pickFromMapMode);
       document.getElementById("pickHint").classList.toggle("visible", pickFromMapMode);
@@ -2060,19 +1725,12 @@
     });
 
     map.on("click", (e) => {
-      if (mapNavPickTarget === "from") {
-        document.getElementById("mapNavFromInput").value = `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
-        setMapNavPickMode(null);
-        return;
-      }
-      if (mapNavPickTarget === "to") {
-        document.getElementById("mapNavToInput").value = `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
-        setMapNavPickMode(null);
-        return;
-      }
+      const { lat, lng } = e.lngLat;
+      if (mapNavPickTarget === "from") { document.getElementById("mapNavFromInput").value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`; setMapNavPickMode(null); return; }
+      if (mapNavPickTarget === "to") { document.getElementById("mapNavToInput").value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`; setMapNavPickMode(null); return; }
       if (!pickFromMapMode) return;
-      document.getElementById("coordsInput").value = `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
-      showTempPin(e.latlng.lat, e.latlng.lng, document.getElementById("titleInput").value.trim() || "Vybraný bod");
+      document.getElementById("coordsInput").value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+      showTempPin(lat, lng, document.getElementById("titleInput").value.trim() || "Vybraný bod");
       pickFromMapMode = false; document.getElementById("btnPickMap").classList.remove("active-mode"); document.getElementById("pickHint").classList.remove("visible");
       setMobileTab("add");
     });
@@ -2082,59 +1740,49 @@
       e.target.textContent = useOsrmRouting ? "🧭 Silnice (OSRM)" : "📏 Čára"; updateRouteGeometry();
     });
     document.getElementById("btnRecalc").addEventListener("click", updateRouteGeometry);
-    document.getElementById("btnLayerSwitch").addEventListener("click", () => applyBaseLayer(currentLayerName === "esri" ? "topo" : "esri"));
+    document.getElementById("btnLayerSwitch").addEventListener("click", (e) => {
+      currentStyleName = currentStyleName === "liberty" ? "bright" : "liberty";
+      e.target.textContent = currentStyleName === "liberty" ? "🗺️ Liberty" : "🗺️ Bright";
+      map.setStyle(MAP_STYLES[currentStyleName]);
+    });
 
     document.getElementById("btnExportGpx").addEventListener("click", () => {
       const active = getActiveRoute(), pts = active.points; if (!pts.length) return;
-      const trackCoords = [];
-      for (let i = 0; i < pts.length - 1; i++) (legMetrics[i]?.coords || [[pts[i].lat, pts[i].lng], [pts[i + 1].lat, pts[i + 1].lng]]).forEach(([lat, lng], sIdx) => { if (!(i > 0 && sIdx === 0)) trackCoords.push([lat, lng]); });
-      const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="NorthExpedition" xmlns="http://www.topografix.com/GPX/1/1">${pts.map((p, i) => `\n  <wpt lat="${p.lat.toFixed(6)}" lon="${p.lng.toFixed(6)}"><name>${escapeHtml(`${i + 1}. ${p.title}`)}</name></wpt>`).join("")}\n  <trk><name>${escapeHtml(active.name)}</name><trkseg>${trackCoords.map(([lat, lng]) => `\n      <trkpt lat="${Number(lat).toFixed(6)}" lon="${Number(lng).toFixed(6)}"></trkpt>`).join("")}\n    </trkseg></trk>\n</gpx>`;
+      const tc = [];
+      for (let i = 0; i < pts.length - 1; i++) (legMetrics[i]?.coords || [[pts[i].lat, pts[i].lng], [pts[i + 1].lat, pts[i + 1].lng]]).forEach(([lat, lng], si) => { if (!(i > 0 && si === 0)) tc.push([lat, lng]); });
+      const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="NorthExpedition" xmlns="http://www.topografix.com/GPX/1/1">${pts.map((p, i) => `\n  <wpt lat="${p.lat.toFixed(6)}" lon="${p.lng.toFixed(6)}"><name>${escapeHtml(`${i + 1}. ${p.title}`)}</name></wpt>`).join("")}\n  <trk><name>${escapeHtml(active.name)}</name><trkseg>${tc.map(([lat, lng]) => `\n      <trkpt lat="${Number(lat).toFixed(6)}" lon="${Number(lng).toFixed(6)}"></trkpt>`).join("")}\n    </trkseg></trk>\n</gpx>`;
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([gpx], { type: "application/gpx+xml" })); a.download = `${active.id}.gpx`; a.click();
     });
-
     document.getElementById("btnExportJson").addEventListener("click", () => {
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" })); a.download = "moto-trasy-vsechny.json"; a.click();
     });
     document.getElementById("btnImportJsonTrigger").addEventListener("click", () => document.getElementById("importJsonFile").click());
     document.getElementById("importJsonFile").addEventListener("change", (e) => {
       const file = e.target.files[0]; if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const data = JSON.parse(reader.result);
-          if (data && Array.isArray(data.routes)) state = data; else if (Array.isArray(data)) getActiveRoute().points = data;
-          selectedId = null; clearCustomTwoPointOverlay(); resetForm(); renderAll(true); setMobileTab("list");
-        } catch { alert("Neplatný JSON."); }
-      };
-      reader.readAsText(file); e.target.value = "";
+      const r = new FileReader();
+      r.onload = () => { try { const d = JSON.parse(r.result); if (d && Array.isArray(d.routes)) state = d; else if (Array.isArray(d)) getActiveRoute().points = d; selectedId = null; clearCustomTwoPointOverlay(); resetForm(); renderAll(true); setMobileTab("list"); } catch { alert("Neplatný JSON."); } };
+      r.readAsText(file); e.target.value = "";
     });
     document.getElementById("btnImportGpxKmlTrigger").addEventListener("click", () => document.getElementById("importGpxKmlFile").click());
     document.getElementById("importGpxKmlFile").addEventListener("change", (e) => {
       const file = e.target.files[0]; if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const doc = new DOMParser().parseFromString(reader.result, "application/xml"), importedPts = [];
-          doc.querySelectorAll("wpt, rtept").forEach((el, i) => {
-            const lat = Number(el.getAttribute("lat")), lng = Number(el.getAttribute("lon"));
-            if (!Number.isNaN(lat) && !Number.isNaN(lng)) importedPts.push({ id: "imp_" + Date.now() + "_" + i, title: (el.querySelector("name")?.textContent || `Bod ${i + 1}`).trim(), type: guessTypeFromText(el.textContent), legStyle: getActiveRoute().defaultLegStyle || "no_motorway", lat, lng, note: (el.querySelector("desc")?.textContent || "").trim(), isOvernight: false });
-          });
-          if (importedPts.length) { setPoints([...getPoints(), ...importedPts]); renderAll(true); setMobileTab("list"); }
-        } catch { alert("Chyba GPX/KML."); }
-      };
-      reader.readAsText(file); e.target.value = "";
+      const r = new FileReader();
+      r.onload = () => { try { const doc = new DOMParser().parseFromString(r.result, "application/xml"), imp = []; doc.querySelectorAll("wpt, rtept").forEach((el, i) => { const lat = Number(el.getAttribute("lat")), lng = Number(el.getAttribute("lon")); if (!Number.isNaN(lat) && !Number.isNaN(lng)) imp.push({ id: "imp_" + Date.now() + "_" + i, title: (el.querySelector("name")?.textContent || `Bod ${i + 1}`).trim(), type: guessTypeFromText(el.textContent), legStyle: getActiveRoute().defaultLegStyle || "no_motorway", lat, lng, note: (el.querySelector("desc")?.textContent || "").trim(), isOvernight: false }); }); if (imp.length) { setPoints([...getPoints(), ...imp]); renderAll(true); setMobileTab("list"); } } catch { alert("Chyba GPX/KML."); } };
+      r.readAsText(file); e.target.value = "";
     });
-
     document.getElementById("btnReset").addEventListener("click", () => {
       if (!confirm("Obnovit výchozí trasy?")) return;
       const def = createDefaultRoutes(); state = { activeRouteId: def[0].id, routes: def };
       selectedId = null; clearCustomTwoPointOverlay(); clearFuelRangeMarkers(); resetForm(); renderAll(true); setMobileTab("list");
     });
 
+    window.addEventListener("orientationchange", () => setTimeout(() => map.resize(), 250));
+    window.addEventListener("resize", () => { if (document.body.classList.contains("nav-active")) map.resize(); });
+
     renderCustomLinks();
     renderAll(false);
     pullStateFromCloud(true);
-    if (getCleanDbEndpoint()) setInterval(() => { if (!editingId && draggingLegIdx === null) pullStateFromCloud(true); }, 15000);
+    if (getCleanDbEndpoint()) setInterval(() => { if (!editingId) pullStateFromCloud(true); }, 15000);
   </script>
 </body>
 </html>
