@@ -1432,10 +1432,22 @@
         const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (!lat || !lon) return;
         const name = el.tags?.name || "Benzínka";
         L.circleMarker([lat, lon], { radius: 7, color: "#fff", fillColor: "#e11d48", weight: 2, fillOpacity: 1 }).addTo(fuelLayer)
-          .bindPopup(`<div class="popup-card"><div class="popup-title">⛽ ${escapeHtml(name)}</div><button type="button" class="popup-nav-cta" data-fuel-nav="1">🚀 Navigovat sem z mojí polohy</button><a href="${googleMapsUrl(lat, lon)}" target="_blank" class="popup-google-cta">🗺️ Google Mapy</a></div>`)
+          .bindPopup(`
+            <div class="popup-card">
+              <div class="popup-title">⛽ ${escapeHtml(name)}</div>
+              <button type="button" class="popup-nav-cta" data-fuel-nav="1">🚀 Navigovat sem z mojí polohy</button>
+              <div class="popup-actions">
+                <button type="button" class="popup-btn" data-fuel-add="1" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">+ Přidat do trasy</button>
+                <a href="${googleMapsUrl(lat, lon)}" target="_blank" class="popup-btn">🗺️ Google</a>
+              </div>
+            </div>
+          `)
           .on("popupopen", (e) => {
-            const nb = e.popup.getElement()?.querySelector("[data-fuel-nav]");
+            const root = e.popup.getElement(); if (!root) return;
+            const nb = root.querySelector("[data-fuel-nav]");
             if (nb) nb.onclick = () => { map.closePopup(); navigateFromMyLocationTo(lat, lon, name); };
+            const ab = root.querySelector("[data-fuel-add]");
+            if (ab) ab.onclick = () => addTipToRoute(name, "road", lat, lon, "Benzínka");
           });
       });
     }
@@ -1487,13 +1499,26 @@
       data.elements.forEach(el => {
         if (el.type === "way" && Array.isArray(el.geometry) && el.geometry.length >= 2) {
           const line = el.geometry.map(pt => [pt.lat, pt.lon]);
+          const gravelName = el.tags?.name ? `Šotolina: ${el.tags.name}` : "Šotolina";
           L.polyline(line, { color: "#fff", weight: 7, opacity: 0.85 }).addTo(tipsLayer);
           const gLine = L.polyline(line, { color: "#b45309", weight: 4.5, opacity: 1, dashArray: "6, 4" }).addTo(tipsLayer);
           const mid = line[Math.floor(line.length / 2)];
-          gLine.bindPopup(`<div class="popup-card"><div class="popup-title">🪨 Šotolina</div><button type="button" class="popup-nav-cta" data-gravel-nav="1">🚀 Navigovat sem z mojí polohy</button></div>`)
+          gLine.bindPopup(`
+            <div class="popup-card">
+              <div class="popup-title">🪨 ${escapeHtml(gravelName)}</div>
+              <button type="button" class="popup-nav-cta" data-gravel-nav="1">🚀 Navigovat sem z mojí polohy</button>
+              <div class="popup-actions">
+                <button type="button" class="popup-btn" data-gravel-add="1" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">+ Přidat do trasy</button>
+                <a href="${googleMapsUrl(mid[0], mid[1])}" target="_blank" class="popup-btn">🗺️ Google</a>
+              </div>
+            </div>
+          `)
             .on("popupopen", (e) => {
-              const nb = e.popup.getElement()?.querySelector("[data-gravel-nav]");
-              if (nb) nb.onclick = () => { map.closePopup(); navigateFromMyLocationTo(mid[0], mid[1], "Šotolina"); };
+              const root = e.popup.getElement(); if (!root) return;
+              const nb = root.querySelector("[data-gravel-nav]");
+              if (nb) nb.onclick = () => { map.closePopup(); navigateFromMyLocationTo(mid[0], mid[1], gravelName); };
+              const ab = root.querySelector("[data-gravel-add]");
+              if (ab) ab.onclick = () => addTipToRoute(gravelName, "gravel", mid[0], mid[1], "Šotolinová cesta");
             });
         }
       });
