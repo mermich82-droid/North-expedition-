@@ -105,6 +105,8 @@
     button.green { background: var(--green); color: #fff; border-color: var(--green); }
     button.green:hover:not(:disabled) { background: var(--green-hover); }
     button.active-mode { background: #e0f2fe; border-color: var(--primary); color: #0369a1; }
+    button.recording { background: #dc2626 !important; color: #fff !important; border-color: #991b1b !important; animation: pulseRec 1.4s infinite; }
+    @keyframes pulseRec { 0%, 100% { opacity: 1; } 50% { opacity: 0.72; } }
     button.small, a.btn-link.small { padding: 5px 9px; font-size: 12px; }
     button.danger { background: var(--danger-soft); border-color: #fca5a5; color: var(--danger); }
 
@@ -119,6 +121,8 @@
     .two-point-grid { display: grid; grid-template-columns: 1fr; gap: 6px; margin-bottom: 6px; }
     .two-point-result { font-size: 12.5px; font-weight: 600; color: #78350f; background: #fef3c7; border: 1px solid #fde68a; border-radius: 7px; padding: 6px 9px; margin-top: 6px; display: none; }
     .two-point-result.visible { display: block; }
+
+    .tracker-stats { font-size: 12px; font-weight: 600; color: #0f172a; background: #f1f5f9; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; margin-top: 6px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 
     .filter-box { background: var(--subtle); padding: 9px 14px; border-bottom: 1px solid var(--border); display: grid; gap: 6px; flex-shrink: 0; }
     .filter-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
@@ -213,7 +217,7 @@
     .fuel-range-pin { background: #dc2626; color: #fff; border: 2px solid #fff; border-radius: 999px; font-size: 10.5px; font-weight: 700; padding: 2px 6px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.35); cursor: pointer; }
     .poi-dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.4); cursor: pointer; }
 
-    /* Navigační HUD – na výšku kompaktní, naležato jako Google Mapy */
+    /* Navigační HUD */
     #navTopHud, #navBottomHud {
       display: none; position: fixed; left: 10px; right: 10px; z-index: 2000;
       background: rgba(15, 23, 42, 0.92); color: #fff; border-radius: 12px;
@@ -222,18 +226,27 @@
     body.nav-active #navTopHud { display: flex; top: 8px; align-items: center; justify-content: space-between; gap: 10px; }
     body.nav-active #navBottomHud { display: flex; bottom: 8px; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; }
     .nav-maneuver-dist { font-size: 20px; font-weight: 800; color: #facc15; line-height: 1.05; }
-    .nav-maneuver-text { font-size: 13px; font-weight: 600; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60vw; }
+    .nav-maneuver-text { font-size: 13px; font-weight: 600; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55vw; }
+    .nav-speed-group { display: flex; align-items: center; gap: 8px; }
     .nav-speed-box { display: flex; flex-direction: column; align-items: center; min-width: 48px; }
     .nav-speed-val { font-size: 22px; font-weight: 800; color: #38bdf8; line-height: 1; }
+    .nav-speed-val.over-limit { color: #f87171; }
     .nav-speed-unit { font-size: 10px; color: #94a3b8; }
+    .speed-limit-sign {
+      display: none; width: 40px; height: 40px; border-radius: 50%;
+      background: #fff; color: #0f172a; border: 4px solid #dc2626;
+      font-size: 14px; font-weight: 900; align-items: center; justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4); flex-shrink: 0;
+    }
+    .speed-limit-sign.visible { display: flex; }
     .nav-hud-btn { background: #1e293b; color: #fff; border: 1px solid #475569; padding: 6px 9px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
     .nav-hud-btn.exit { background: #dc2626; border-color: #ef4444; }
     .nav-hud-btn.fuel { background: #d97706; border-color: #f59e0b; }
 
     @media (max-height: 520px) and (orientation: landscape) {
-      body.nav-active #navTopHud { top: 8px; left: 8px; right: auto; width: 225px; flex-direction: column; align-items: flex-start; padding: 8px 10px; }
+      body.nav-active #navTopHud { top: 8px; left: 8px; right: auto; width: 230px; flex-direction: column; align-items: flex-start; padding: 8px 10px; }
       body.nav-active #navTopHud .nav-maneuver-text { white-space: normal; max-width: 100%; font-size: 12.5px; }
-      body.nav-active #navBottomHud { bottom: 8px; left: 8px; right: auto; width: 225px; flex-direction: column; align-items: stretch; padding: 8px 10px; gap: 6px; }
+      body.nav-active #navBottomHud { bottom: 8px; left: 8px; right: auto; width: 230px; flex-direction: column; align-items: stretch; padding: 8px 10px; gap: 6px; }
       body.nav-active #navBottomHud > div:last-child { display: flex; flex-wrap: wrap; gap: 4px; }
       body.nav-active #navBottomHud .nav-hud-btn { padding: 5px 7px; font-size: 11px; }
       body.nav-active .nav-speed-box { flex-direction: row; gap: 6px; align-items: baseline; }
@@ -284,6 +297,32 @@
       .form-row { grid-template-columns: 1fr; }
       .point-actions button.small { padding: 7px 11px; font-size: 13px; }
     }
+
+    /* Plovoucí okno panelu bodů (pouze pro PC) */
+    #btnToggleFloatPanel { display: none; }
+    @media (min-width: 821px) {
+      #btnToggleFloatPanel { display: inline-flex; }
+      aside.floating-panel {
+        position: fixed;
+        top: 16px;
+        left: 16px;
+        width: min(920px, 78vw);
+        max-width: none;
+        height: calc(100dvh - 32px);
+        z-index: 2500;
+        border-radius: 14px;
+        border: 1px solid var(--border-strong);
+        box-shadow: 0 18px 48px rgba(15, 23, 42, 0.32);
+        resize: both;
+        overflow: hidden;
+      }
+      aside.floating-panel .points-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        align-content: start;
+        gap: 10px;
+      }
+    }
   </style>
 </head>
 <body class="m-tab-list">
@@ -292,7 +331,7 @@
     <header class="m-pane m-menu">
       <div>
         <h1>🏍️ North Expedition</h1>
-        <div class="sub">MapLibre 3D · Cloud · Šotoliny</div>
+        <div class="sub">MapLibre 3D · Stopař · Limity</div>
       </div>
       <div class="tabs-bar" id="tabsBar"></div>
     </header>
@@ -304,7 +343,25 @@
       <button id="btnDeleteRouteTab" class="small danger">🗑️ Smazat</button>
       <button id="btnSyncCloud" class="small green">☁️ Obnovit</button>
       <button id="btnShareUrl" class="small primary">🔗 Sdílet</button>
+      <button id="btnToggleFloatPanel" class="small">🗔 Plovoucí okno</button>
     </div>
+
+    <details class="box m-pane m-menu" open>
+      <summary><span>⏺️ Stopař (záznam projeté trasy)</span><span>▾</span></summary>
+      <div class="box-body">
+        <div class="btn-row" style="margin-top:0;">
+          <button type="button" id="btnTrackToggle" class="small green" style="flex:1;">⏺️ Spustit záznam</button>
+          <button type="button" id="btnTrackExport" class="small" disabled>📤 Export GPX</button>
+          <button type="button" id="btnTrackClear" class="small danger" disabled>🗑️ Smazat</button>
+        </div>
+        <div class="tracker-stats" id="trackerStats">
+          <span>Vzdálenost: <strong>0.0 km</strong></span>
+          <span>Čas: <strong>0 min</strong></span>
+          <span>Max: <strong>0 km/h</strong></span>
+          <span>Bodů: <strong>0</strong></span>
+        </div>
+      </div>
+    </details>
 
     <details class="box m-pane m-menu" open>
       <summary><span>🧭 Navigovat Z → Do</span><span>▾</span></summary>
@@ -519,18 +576,22 @@
       <div class="nav-maneuver-dist" id="navNextDist">– m</div>
       <div class="nav-maneuver-text" id="navNextText">Čekám na signál GPS...</div>
     </div>
-    <div style="display:flex; gap:5px;">
+    <div style="display:flex; gap:5px; align-items:center;">
+      <div class="speed-limit-sign" id="navSpeedLimit" title="Rychlostní limit (OSM)">–</div>
       <button class="nav-hud-btn" id="btnToggleFollowBearing" title="Otáčet podle směru jízdy">🧭</button>
       <button class="nav-hud-btn" id="btnToggleVoice">🔊</button>
     </div>
   </div>
 
   <div id="navBottomHud">
-    <div class="nav-speed-box">
-      <span class="nav-speed-val" id="navSpeed">0</span>
-      <span class="nav-speed-unit">km/h</span>
+    <div class="nav-speed-group">
+      <div class="nav-speed-box">
+        <span class="nav-speed-val" id="navSpeed">0</span>
+        <span class="nav-speed-unit">km/h</span>
+      </div>
     </div>
     <div style="display:flex; gap:5px; flex-wrap:wrap;">
+      <button class="nav-hud-btn" id="btnNavTrackToggle" title="Stopař (záznam jízdy)">⏺️</button>
       <button class="nav-hud-btn" id="btnNavNextPoint" style="background:#0284c7; border-color:#38bdf8;">⏭️</button>
       <button class="nav-hud-btn" id="btnNavWeather" style="background:#0284c7; border-color:#38bdf8;">🌤️</button>
       <button class="nav-hud-btn" id="btnNavRadar" style="background:#2563eb; border-color:#60a5fa;">🌧️</button>
@@ -548,6 +609,7 @@
     const FIREBASE_DB_URL = "https://north-moto-expedition-default-rtdb.europe-west1.firebasedatabase.app";
     const CLOUD_DOC_PATH = "shared_expedition_v1";
     const CUSTOM_LINKS_KEY = "moto_trasa_custom_links_v1";
+    const TRACKER_STORAGE_KEY = "moto_trasa_recorded_track_v1";
 
     const NTFY_TOPIC = "north-moto-expedition-tajny-nazev";
     const NTFY_ENABLED = true;
@@ -719,6 +781,17 @@
     let routeMarkers = [], fuelRangeMarkers = [], poiMarkers = [], activePopup = null;
     let customTwoPointResult = null, radarLayerId = "radar-layer", radarTimer = null, radarActive = false;
 
+    // Stopař & Rychlostní limity
+    let isRecordingTrack = false;
+    let recordedTrack = [];
+    let trackWatchId = null;
+    let lastSpeedLimitCheck = { time: 0, lat: 0, lng: 0, limit: null };
+
+    try {
+      const savedTrk = JSON.parse(localStorage.getItem(TRACKER_STORAGE_KEY) || "[]");
+      if (Array.isArray(savedTrk)) recordedTrack = savedTrk;
+    } catch {}
+
     const map = new maplibregl.Map({
       container: "map",
       style: MAP_STYLES[currentStyleName],
@@ -737,6 +810,7 @@
         { id: "routes-dash-src", layer: "routes-dash-layer", type: "line", paint: { "line-color": ["get", "color"], "line-width": 3.5, "line-dasharray": [2, 2], "line-opacity": 0.95 } },
         { id: "custom-seg-src", layer: "custom-seg-layer", type: "line", paint: { "line-color": ["get", "color"], "line-width": 5, "line-opacity": 0.95 } },
         { id: "direct-nav-src", layer: "direct-nav-layer", type: "line", paint: { "line-color": "#16a34a", "line-width": 6, "line-opacity": 0.95 } },
+        { id: "recorded-track-src", layer: "recorded-track-layer", type: "line", paint: { "line-color": "#e11d48", "line-width": 5, "line-opacity": 0.9 } },
         { id: "tips-lines-bg-src", layer: "tips-lines-bg-layer", type: "line", paint: { "line-color": "#ffffff", "line-width": 7, "line-opacity": 0.85 } },
         { id: "tips-lines-src", layer: "tips-lines-layer", type: "line", paint: { "line-color": ["get", "color"], "line-width": 4.5, "line-dasharray": [2, 1.5], "line-opacity": 1 } }
       ];
@@ -756,7 +830,7 @@
             <button type="button" class="popup-nav-cta" data-line-nav="1">🚀 Navigovat sem z mojí polohy</button>
             <div class="popup-actions">
               <button type="button" class="popup-btn" data-line-add="1" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">+ Přidat do trasy</button>
-              <a href="${googleMapsUrl(lngLat.lat, lngLat.lng)}" target="_blank" class="popup-btn">🗺️ Google</a>
+              <a href="${googleMapsUrl(lngLat.lat, lngLat.lng, name)}" target="_blank" class="popup-btn">🗺️ Google</a>
             </div>
           </div>
         `, (el) => {
@@ -769,7 +843,6 @@
       map.on("mouseenter", "tips-lines-layer", () => { map.getCanvas().style.cursor = "pointer"; });
       map.on("mouseleave", "tips-lines-layer", () => { map.getCanvas().style.cursor = ""; });
 
-      // Kliknutí na jakýkoli vestavěný POI symbol z podkladu OpenFreeMap (foťák, kemp, benzínka, obchod…)
       const poiLayerIds = (map.getStyle()?.layers || [])
         .filter(l => l.type === "symbol" && /poi|place/i.test(l.id))
         .map(l => l.id)
@@ -795,7 +868,7 @@
               <button type="button" class="popup-nav-cta" data-basemap-nav="1">🚀 Navigovat sem z mojí polohy</button>
               <div class="popup-actions">
                 <button type="button" class="popup-btn" data-basemap-add="1" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">+ Přidat do trasy</button>
-                <a href="${googleMapsUrl(lat, lng)}" target="_blank" class="popup-btn">🗺️ Google</a>
+                <a href="${googleMapsUrl(lat, lng, name)}" target="_blank" class="popup-btn">🗺️ Google</a>
               </div>
             </div>
           `, (root) => {
@@ -814,11 +887,133 @@
       ensureGeoJsonLayers();
       drawAllLegs();
       renderCustomTwoPointOverlay();
+      renderRecordedTrack();
     });
 
     function setGeoJson(srcId, data) {
       const src = map.getSource(srcId);
       if (src) src.setData(data);
+    }
+
+    // --- STOPAŘ (záznam trasy) ---
+    function saveRecordedTrack() {
+      try { localStorage.setItem(TRACKER_STORAGE_KEY, JSON.stringify(recordedTrack)); } catch {}
+    }
+
+    function computeTrackStats() {
+      let dist = 0, maxSpd = 0;
+      for (let i = 1; i < recordedTrack.length; i++) {
+        dist += distMeters(recordedTrack[i - 1].lat, recordedTrack[i - 1].lng, recordedTrack[i].lat, recordedTrack[i].lng);
+      }
+      recordedTrack.forEach(p => { if ((p.speed || 0) > maxSpd) maxSpd = p.speed; });
+      const durMin = recordedTrack.length >= 2 ? Math.round((recordedTrack[recordedTrack.length - 1].time - recordedTrack[0].time) / 60000) : 0;
+      return { km: dist / 1000, maxSpd: Math.round(maxSpd), durMin, count: recordedTrack.length };
+    }
+
+    function renderRecordedTrack() {
+      const stats = computeTrackStats();
+      const statsEl = document.getElementById("trackerStats");
+      if (statsEl) {
+        statsEl.innerHTML = `
+          <span>Vzdálenost: <strong>${stats.km.toFixed(1)} km</strong></span>
+          <span>Čas: <strong>${stats.durMin} min</strong></span>
+          <span>Max: <strong>${stats.maxSpd} km/h</strong></span>
+          <span>Bodů: <strong>${stats.count}</strong></span>
+        `;
+      }
+      const expBtn = document.getElementById("btnTrackExport");
+      const clrBtn = document.getElementById("btnTrackClear");
+      if (expBtn) expBtn.disabled = recordedTrack.length < 2;
+      if (clrBtn) clrBtn.disabled = recordedTrack.length === 0;
+
+      if (recordedTrack.length >= 2) {
+        setGeoJson("recorded-track-src", {
+          type: "FeatureCollection",
+          features: [{
+            type: "Feature",
+            properties: {},
+            geometry: { type: "LineString", coordinates: recordedTrack.map(p => [p.lng, p.lat]) }
+          }]
+        });
+      } else {
+        setGeoJson("recorded-track-src", emptyFC());
+      }
+    }
+
+    function recordTrackPoint(lat, lng, speedKmh) {
+      if (!isRecordingTrack) return;
+      const last = recordedTrack[recordedTrack.length - 1];
+      if (last && distMeters(last.lat, last.lng, lat, lng) < 12) return;
+      recordedTrack.push({ lat, lng, time: Date.now(), speed: speedKmh || 0 });
+      saveRecordedTrack();
+      renderRecordedTrack();
+    }
+
+    function updateTrackerButtons() {
+      const btn = document.getElementById("btnTrackToggle");
+      const navBtn = document.getElementById("btnNavTrackToggle");
+      if (btn) {
+        btn.classList.toggle("recording", isRecordingTrack);
+        btn.classList.toggle("green", !isRecordingTrack);
+        btn.textContent = isRecordingTrack ? "⏹️ Zastavit záznam" : "⏺️ Spustit záznam";
+      }
+      if (navBtn) {
+        navBtn.classList.toggle("recording", isRecordingTrack);
+        navBtn.textContent = isRecordingTrack ? "⏹️" : "⏺️";
+      }
+    }
+
+    function toggleTrackRecording() {
+      isRecordingTrack = !isRecordingTrack;
+      updateTrackerButtons();
+      if (isRecordingTrack) {
+        showToast("⏺️ Stopař spuštěn — zaznamenávám trasu.");
+        if (!("geolocation" in navigator)) return alert("GPS není dostupná.");
+        if (trackWatchId === null && navWatchId === null) {
+          trackWatchId = navigator.geolocation.watchPosition(pos => {
+            const spd = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 0;
+            recordTrackPoint(pos.coords.latitude, pos.coords.longitude, spd);
+          }, () => {}, { enableHighAccuracy: true, maximumAge: 1000 });
+        }
+      } else {
+        if (trackWatchId !== null) { navigator.geolocation.clearWatch(trackWatchId); trackWatchId = null; }
+        showToast("⏹️ Záznam trasy zastaven.");
+      }
+    }
+
+    function exportRecordedTrackGpx() {
+      if (recordedTrack.length < 2) return;
+      const trkpts = recordedTrack.map(p => `\n      <trkpt lat="${p.lat.toFixed(6)}" lon="${p.lng.toFixed(6)}"><time>${new Date(p.time).toISOString()}</time></trkpt>`).join("");
+      const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="NorthExpedition" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Projetá trasa ${new Date().toLocaleDateString("cs-CZ")}</name><trkseg>${trkpts}\n    </trkseg></trk>\n</gpx>`;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([gpx], { type: "application/gpx+xml" }));
+      a.download = `stopar-${new Date().toISOString().slice(0, 10)}.gpx`;
+      a.click();
+    }
+
+    // --- RYCHLOSTNÍ LIMIT (Overpass maxspeed) ---
+    async function checkSpeedLimit(lat, lng, currentSpeedKmh) {
+      const signEl = document.getElementById("navSpeedLimit");
+      const speedEl = document.getElementById("navSpeed");
+      const now = Date.now();
+      const moved = distMeters(lastSpeedLimitCheck.lat, lastSpeedLimitCheck.lng, lat, lng);
+      if (now - lastSpeedLimitCheck.time > 12000 || moved > 150) {
+        lastSpeedLimitCheck.time = now;
+        lastSpeedLimitCheck.lat = lat;
+        lastSpeedLimitCheck.lng = lng;
+        const data = await fetchOverpass(`[out:json][timeout:6];way(around:25,${lat.toFixed(5)},${lng.toFixed(5)})["highway"]["maxspeed"];out tags 1;`);
+        const raw = data?.elements?.[0]?.tags?.maxspeed;
+        const parsed = raw ? parseInt(raw, 10) : NaN;
+        lastSpeedLimitCheck.limit = !Number.isNaN(parsed) ? parsed : null;
+      }
+      if (lastSpeedLimitCheck.limit) {
+        signEl.textContent = lastSpeedLimitCheck.limit;
+        signEl.classList.add("visible");
+        speedEl.classList.toggle("over-limit", currentSpeedKmh > lastSpeedLimitCheck.limit + 3);
+      } else {
+        signEl.classList.remove("visible");
+        speedEl.classList.remove("over-limit");
+      }
     }
 
     function closeActivePopup() { if (activePopup) { activePopup.remove(); activePopup = null; } }
@@ -915,7 +1110,11 @@
 
     function setStatus(msg) { document.getElementById("statusBar").textContent = msg; }
     function typeInfo(type) { return SYMBOL_TYPES[type] || SYMBOL_TYPES.road; }
-    function googleMapsUrl(lat, lng) { return `https://www.google.com/maps/search/?api=1&query=${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}`; }
+
+    function googleMapsUrl(lat, lng, label = "") {
+      const q = label ? `${label} ${Number(lat).toFixed(5)},${Number(lng).toFixed(5)}` : `${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}`;
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+    }
     function escapeHtml(str) { return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 
     function clearTempPin() {
@@ -927,7 +1126,7 @@
       clearTempPin();
       const el = document.createElement("div"); el.className = "temp-pin"; el.textContent = "📌";
       tempMarker = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
-      const gUrl = googleMapsUrl(lat, lng);
+      const gUrl = googleMapsUrl(lat, lng, labelText || "");
       showPopup(lat, lng, `
         <div class="popup-card">
           <div class="popup-title">📌 ${escapeHtml(labelText || "Zaměřené místo")}</div>
@@ -1094,7 +1293,7 @@
             const mk = new maplibregl.Marker({ element: el }).setLngLat([p[1], p[0]]).addTo(map);
             el.addEventListener("click", (ev) => {
               ev.stopPropagation();
-              showPopup(p[0], p[1], `<div class="popup-card"><div class="popup-title">⛽ Tankování #${count}</div><p>Zhruba na <strong>${Math.round(nextTankKm)}. km</strong>.</p><button type="button" class="popup-nav-cta" data-nav-here="1">🚀 Navigovat sem</button><a href="${googleMapsUrl(p[0], p[1])}" target="_blank" class="popup-google-cta">🗺️ Google Mapy</a></div>`, (r) => {
+              showPopup(p[0], p[1], `<div class="popup-card"><div class="popup-title">⛽ Tankování #${count}</div><p>Zhruba na <strong>${Math.round(nextTankKm)}. km</strong>.</p><button type="button" class="popup-nav-cta" data-nav-here="1">🚀 Navigovat sem</button><a href="${googleMapsUrl(p[0], p[1], "gas station")}" target="_blank" class="popup-google-cta">🗺️ Google Mapy</a></div>`, (r) => {
                 const nb = r.querySelector("[data-nav-here]");
                 if (nb) nb.onclick = () => { closeActivePopup(); navigateFromMyLocationTo(p[0], p[1], `Tankování #${count}`); };
               });
@@ -1127,7 +1326,7 @@
             <button type="button" class="popup-nav-cta" data-poi-nav="1">🚀 Navigovat sem z mojí polohy</button>
             <div class="popup-actions">
               <button type="button" class="popup-btn" data-poi-add="1" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">+ Přidat do trasy</button>
-              <a href="${googleMapsUrl(lat, lon)}" target="_blank" class="popup-btn">🗺️ Google</a>
+              <a href="${googleMapsUrl(lat, lon, name)}" target="_blank" class="popup-btn">🗺️ Google</a>
             </div>
           </div>
         `, (root) => {
@@ -1348,6 +1547,9 @@
         userGpsCoords = { lat, lng };
         document.getElementById("navSpeed").textContent = speedKmh;
 
+        recordTrackPoint(lat, lng, speedKmh);
+        checkSpeedLimit(lat, lng, speedKmh);
+
         if (!userGpsMarker) {
           const el = document.createElement("div"); el.className = "gps-pin";
           userGpsMarker = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
@@ -1399,6 +1601,14 @@
       else if (mapNavPickTarget === "to") { hint.textContent = "Klepni do mapy pro výběr CÍLE (Do)…"; hint.classList.add("visible"); }
       else hint.classList.remove("visible");
     }
+
+    document.getElementById("btnTrackToggle").addEventListener("click", toggleTrackRecording);
+    document.getElementById("btnNavTrackToggle").addEventListener("click", toggleTrackRecording);
+    document.getElementById("btnTrackExport").addEventListener("click", exportRecordedTrackGpx);
+    document.getElementById("btnTrackClear").addEventListener("click", () => {
+      if (!confirm("Smazat nahranou trasu ze stopaře?")) return;
+      recordedTrack = []; saveRecordedTrack(); renderRecordedTrack();
+    });
 
     document.getElementById("btnToggleMapNavOverlay").addEventListener("click", (e) => {
       const box = document.getElementById("mapNavOverlay"); box.classList.toggle("collapsed");
@@ -1548,7 +1758,7 @@
               ${pt.note ? `<div class="popup-note">${escapeHtml(pt.note)}</div>` : ""}
               <div class="popup-coords-box"><span>${coordText}</span></div>
               <button type="button" class="popup-nav-cta" data-pa="nav-here">🚀 Navigovat sem z mojí polohy</button>
-              <a href="${googleMapsUrl(pt.lat, pt.lng)}" target="_blank" class="popup-google-cta">🗺️ Otevřít v Mapách Google</a>
+              <a href="${googleMapsUrl(pt.lat, pt.lng, pt.title)}" target="_blank" class="popup-google-cta">🗺️ Otevřít v Mapách Google</a>
               ${isCurrentRoute ? `<div class="popup-actions"><button type="button" class="popup-btn" data-pa="set-start">🟢 Start (Z)</button><button type="button" class="popup-btn" data-pa="edit">✏️ Upravit</button><button type="button" class="popup-btn del" data-pa="delete">🗑️</button></div>` : ""}
             </div>
           `, (root) => {
@@ -1608,7 +1818,7 @@
               <button class="small" data-action="edit" data-id="${pt.id}">Upravit</button>
               <button class="small danger" data-action="delete" data-id="${pt.id}">Smazat</button>
             ` : ""}
-            <a class="btn-link small" href="${googleMapsUrl(pt.lat, pt.lng)}" target="_blank">🗺️</a>
+            <a class="btn-link small" href="${googleMapsUrl(pt.lat, pt.lng, pt.title)}" target="_blank">🗺️</a>
           </div>
           ${renderLegSelectorHtml(pt, idx, totalInRoute, isCurrentRoute)}
         `;
@@ -1814,10 +2024,22 @@
       selectedId = null; clearCustomTwoPointOverlay(); clearFuelRangeMarkers(); resetForm(); renderAll(true); setMobileTab("list");
     });
 
+    // Plovoucí okno panelu bodů (pouze pro PC)
+    const floatBtn = document.getElementById("btnToggleFloatPanel");
+    if (floatBtn) {
+      floatBtn.addEventListener("click", () => {
+        const aside = document.querySelector("aside");
+        const isFloat = aside.classList.toggle("floating-panel");
+        floatBtn.textContent = isFloat ? "↙️ Připnout zpět" : "🗔 Plovoucí okno";
+        setTimeout(() => map.resize(), 100);
+      });
+    }
+
     window.addEventListener("orientationchange", () => setTimeout(() => map.resize(), 250));
     window.addEventListener("resize", () => { if (document.body.classList.contains("nav-active")) map.resize(); });
 
     renderCustomLinks();
+    renderRecordedTrack();
     renderAll(false);
     pullStateFromCloud(true);
     if (getCleanDbEndpoint()) setInterval(() => { if (!editingId) pullStateFromCloud(true); }, 15000);
