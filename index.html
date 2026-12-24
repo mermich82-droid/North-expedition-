@@ -1012,7 +1012,7 @@
             <button type="button" class="popup-nav-cta" data-line-nav="1">🚀 Navigovat sem z mojí polohy</button>
             <div class="popup-actions">
               <button type="button" class="popup-btn" data-line-add="1" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">+ Přidat do trasy</button>
-              <a href="${googleMapsUrl(lngLat.lat, lngLat.lng, name)}" target="_blank" class="popup-btn">🗺️ Google</a>
+              <a href="${googleMapsUrl(lngLat.lat, lngLat.lng)}" target="_blank" class="popup-btn">🗺️ Google</a>
             </div>
           </div>
         `, (el) => {
@@ -1050,7 +1050,7 @@
               <button type="button" class="popup-nav-cta" data-basemap-nav="1">🚀 Navigovat sem z mojí polohy</button>
               <div class="popup-actions">
                 <button type="button" class="popup-btn" data-basemap-add="1" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">+ Přidat do trasy</button>
-                <a href="${googleMapsUrl(lat, lng, name)}" target="_blank" class="popup-btn">🗺️ Google</a>
+                <a href="${googleMapsUrl(lat, lng)}" target="_blank" class="popup-btn">🗺️ Google</a>
               </div>
             </div>
           `, (root) => {
@@ -1278,9 +1278,8 @@
     function setStatus(msg) { document.getElementById("statusBar").textContent = msg; }
     function typeInfo(type) { return SYMBOL_TYPES[type] || SYMBOL_TYPES.road; }
 
-    function googleMapsUrl(lat, lng, label = "") {
-      const q = label ? `${label} ${Number(lat).toFixed(5)},${Number(lng).toFixed(5)}` : `${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}`;
-      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+    function googleMapsUrl(lat, lng) {
+      return `https://www.google.com/maps/search/?api=1&query=${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}`;
     }
     function escapeHtml(str) { return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 
@@ -1293,7 +1292,7 @@
       clearTempPin();
       const el = document.createElement("div"); el.className = "temp-pin"; el.textContent = "📌";
       tempMarker = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
-      const gUrl = googleMapsUrl(lat, lng, labelText || "");
+      const gUrl = googleMapsUrl(lat, lng);
       showPopup(lat, lng, `
         <div class="popup-card">
           <div class="popup-title">📌 ${escapeHtml(labelText || "Zaměřené místo")}</div>
@@ -1460,7 +1459,7 @@
             const mk = new maplibregl.Marker({ element: el }).setLngLat([p[1], p[0]]).addTo(map);
             el.addEventListener("click", (ev) => {
               ev.stopPropagation();
-              showPopup(p[0], p[1], `<div class="popup-card"><div class="popup-title">⛽ Tankování #${count}</div><p>Zhruba na <strong>${Math.round(nextTankKm)}. km</strong>.</p><button type="button" class="popup-nav-cta" data-nav-here="1">🚀 Navigovat sem</button><a href="${googleMapsUrl(p[0], p[1], "gas station")}" target="_blank" class="popup-google-cta">🗺️ Google Mapy</a></div>`, (r) => {
+              showPopup(p[0], p[1], `<div class="popup-card"><div class="popup-title">⛽ Tankování #${count}</div><p>Zhruba na <strong>${Math.round(nextTankKm)}. km</strong>.</p><button type="button" class="popup-nav-cta" data-nav-here="1">🚀 Navigovat sem</button><a href="${googleMapsUrl(p[0], p[1])}" target="_blank" class="popup-google-cta">🗺️ Google Mapy</a></div>`, (r) => {
                 const nb = r.querySelector("[data-nav-here]");
                 if (nb) nb.onclick = () => { closeActivePopup(); navigateFromMyLocationTo(p[0], p[1], `Tankování #${count}`); };
               });
@@ -1493,7 +1492,7 @@
             <button type="button" class="popup-nav-cta" data-poi-nav="1">🚀 Navigovat sem z mojí polohy</button>
             <div class="popup-actions">
               <button type="button" class="popup-btn" data-poi-add="1" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">+ Přidat do trasy</button>
-              <a href="${googleMapsUrl(lat, lon, name)}" target="_blank" class="popup-btn">🗺️ Google</a>
+              <a href="${googleMapsUrl(lat, lon)}" target="_blank" class="popup-btn">🗺️ Google</a>
             </div>
           </div>
         `, (root) => {
@@ -1698,7 +1697,7 @@
     }
 
     async function sharePointToFriend(pt) {
-      const gUrl = googleMapsUrl(pt.lat, pt.lng, pt.title);
+      const gUrl = googleMapsUrl(pt.lat, pt.lng);
       const text = `📍 ${pt.title}${pt.note ? ` — ${pt.note}` : ""}\n${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}`;
       try {
         if (navigator.share) {
@@ -1986,7 +1985,7 @@
               ${pt.note ? `<div class="popup-note">${escapeHtml(pt.note)}</div>` : ""}
               <div class="popup-coords-box"><span>${coordText}</span></div>
               <button type="button" class="popup-nav-cta" data-pa="nav-here">🚀 Navigovat sem z mojí polohy</button>
-              <a href="${googleMapsUrl(pt.lat, pt.lng, pt.title)}" target="_blank" class="popup-google-cta">🗺️ Otevřít v Mapách Google</a>
+              <a href="${googleMapsUrl(pt.lat, pt.lng)}" target="_blank" class="popup-google-cta">🗺️ Otevřít v Mapách Google</a>
               <div class="popup-actions">
                 <button type="button" class="popup-btn" data-pa="share">📤 Sdílet</button>
                 ${isCurrentRoute ? `<button type="button" class="popup-btn" data-pa="edit">✏️ Upravit</button><button type="button" class="popup-btn del" data-pa="delete">🗑️</button>` : ""}
@@ -2069,7 +2068,7 @@
               <button class="small" data-action="edit" data-id="${pt.id}">Upravit</button>
               <button class="small danger" data-action="delete" data-id="${pt.id}">Smazat</button>
             ` : ""}
-            <a class="btn-link small" href="${googleMapsUrl(pt.lat, pt.lng, pt.title)}" target="_blank">🗺️</a>
+            <a class="btn-link small" href="${googleMapsUrl(pt.lat, pt.lng)}" target="_blank">🗺️</a>
           </div>
           ${!sortByNearest ? renderLegSelectorHtml(pt, idx, totalInRoute, isCurrentRoute) : ""}
         `;
@@ -2151,7 +2150,7 @@
         setStatus("📡 Zjišťuji GPS pro sdílení...");
         const pos = await getCurrentGpsOnce();
         const lat = Number(pos.lat.toFixed(6)), lng = Number(pos.lng.toFixed(6));
-        const gUrl = googleMapsUrl(lat, lng, "Moje aktuální poloha");
+        const gUrl = googleMapsUrl(lat, lng);
         const ts = Date.now();
         const base = String(FIREBASE_DB_URL || "").trim().replace(/\/+$/, "");
         if (base) {
