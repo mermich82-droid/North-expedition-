@@ -452,6 +452,7 @@
         <button id="btnLayerSwitch" class="small active-mode">🗺️ Liberty</button>
         <button id="btnFindScenic" class="small" style="background:#e0f2fe; border-color:#0ea5e9; color:#0c4a6e;">🛣️ Scenic</button>
         <button id="btnFindGravel" class="small" style="background:#ffedd5; border-color:#c2410c; color:#7c2d12;">🪨 Šotoliny</button>
+        <button id="btnFindFords" class="small" style="background:#e0f2fe; border-color:#0284c7; color:#0c4a6e;">🌊 Brody</button>
         <button id="btnFindPasses" class="small" style="background:#f1f5f9; border-color:#475569; color:#0f172a;">🏔️ Průsmyky</button>
         <button id="btnElevation" class="small" style="background:#ede9fe; border-color:#7c3aed; color:#4c1d95;">📏 Výškový profil</button>
       </div>
@@ -1551,6 +1552,23 @@
       const fc = { type: "FeatureCollection", features: feats };
       setGeoJson("tips-lines-bg-src", fc); setGeoJson("tips-lines-src", fc);
     }
+    async function findFords() {
+      setMobileTab("map"); clearPoiLayer(); const bbox = getMapBbox();
+      setStatus("🌊 Hledám brody pro motorová vozidla...");
+      const data = await fetchOverpass(`[out:json][timeout:20];(node["ford"="yes"](${bbox});way["ford"="yes"]["highway"~"^(track|unclassified|tertiary|secondary|primary|residential|service)$"](${bbox}););out center 80;`);
+      if (!data) return setStatus("Brody se nepodařilo načíst.");
+      let count = 0;
+      data.elements.forEach(el => {
+        const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon;
+        if (!lat || !lon) return;
+        count++;
+        const t = el.tags || {};
+        const depth = t.depth ? ` (hloubka: ${t.depth})` : "";
+        const name = t.name ? `Brod: ${t.name}` : `Brod přes řeku${depth}`;
+        addPoiMarker(lat, lon, "🌊", "Brod (vozidla)", name, "#0284c7", "gravel", `Brod přes řeku${depth}`);
+      });
+      setStatus(`🌊 Nalezeno brodů v oblasti: ${count}`);
+    }
     async function findScenicRoutes() {
       setMobileTab("map"); clearPoiLayer(); const bbox = getMapBbox();
       const data = await fetchOverpass(`[out:json][timeout:25];(way["scenic"="yes"](${bbox});relation["network"="no:turistveg"](${bbox}););out geom 80;`);
@@ -2112,6 +2130,7 @@
     document.getElementById("btnNavFoodWater").addEventListener("click", findFoodWater);
     document.getElementById("btnFindScenic").addEventListener("click", findScenicRoutes);
     document.getElementById("btnFindGravel").addEventListener("click", findGravelRoads);
+    document.getElementById("btnFindFords").addEventListener("click", findFords);
     document.getElementById("btnFindMoto").addEventListener("click", findMotoPlaces);
     document.getElementById("btnFindPasses").addEventListener("click", findMountainPasses);
     document.getElementById("btnElevation").addEventListener("click", showElevationProfile);
