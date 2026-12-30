@@ -107,17 +107,38 @@
       background: var(--card);
       border-bottom: 1px solid var(--border);
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
+      align-items: stretch;
       gap: 8px;
       flex-shrink: 0;
+      min-width: 0;
+      overflow: hidden;
     }
     header h1 { margin: 0; font-size: 16px; }
     header .sub { font-size: 11px; color: var(--muted); }
 
-    .tabs-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; flex: 1; justify-content: flex-end; min-width: 0; max-width: 100%; }
-    .route-tab { white-space: nowrap; padding: 5px 10px; font-size: 12px; font-weight: 600; border-radius: 7px; background: var(--card); border: 1px solid var(--border-strong); color: var(--text); cursor: pointer; }
+    .tabs-bar {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      width: 100%;
+      min-width: 0;
+      -webkit-overflow-scrolling: touch;
+    }
+    .route-tab {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 7px;
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      cursor: pointer;
+    }
     .route-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
     .top-actions { padding: 7px 14px; background: #fff; border-bottom: 1px solid var(--border); display: flex; gap: 5px; flex-wrap: wrap; flex-shrink: 0; }
@@ -941,10 +962,19 @@
     }
 
     async function queryBrouterWithFallback(a, b, pct) {
+      const straightKm = distMeters(a.lat, a.lng, b.lat, b.lng) / 1000;
+      if (a.type === "ferry" || b.type === "ferry" || straightKm > 400) {
+        return null;
+      }
+
       const { profile } = getBrouterProfileByRatio(pct);
       const url = `https://brouter.de/brouter?lonlats=${a.lng},${a.lat}|${b.lng},${b.lat}&profile=${encodeURIComponent(profile)}&alternativeidx=0&format=geojson`;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+
       try {
-        const res = await fetch(url);
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timeoutId);
         if (!res.ok) return null;
         const data = await res.json();
         const feat = data?.features?.[0];
@@ -963,6 +993,7 @@
           dashed: false
         };
       } catch (e) {
+        clearTimeout(timeoutId);
         return null;
       }
     }
@@ -982,18 +1013,24 @@
     }
     document.querySelectorAll("#bottomNav button").forEach(b => b.addEventListener("click", () => setMobileTab(b.dataset.mtab)));
 
-    async function fetchOverpass(query) {
+    async function fetchOverpass(query, timeoutMs = 10000) {
       for (const url of OVERPASS_ENDPOINTS) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
         try {
           const res = await fetch(url, {
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-            body: "data=" + encodeURIComponent(query)
+            body: "data=" + encodeURIComponent(query),
+            signal: controller.signal
           });
+          clearTimeout(timeoutId);
           if (!res.ok) continue;
           const data = await res.json();
           if (data && Array.isArray(data.elements)) return data;
-        } catch (e) {}
+        } catch (e) {
+          clearTimeout(timeoutId);
+        }
       }
       return null;
     }
