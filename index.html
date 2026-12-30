@@ -176,6 +176,29 @@
     button.small, a.btn-link.small { padding: 5px 9px; font-size: 12px; }
     button.danger { background: var(--danger-soft); border-color: #fca5a5; color: var(--danger); }
 
+    .gravel-slider-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: grid;
+      gap: 4px;
+      font-size: 12px;
+    }
+    .gravel-slider-labels {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+    }
+    .gravel-slider-box input[type="range"] {
+      width: 100%;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
     .form-box { background: var(--card); padding: 12px 14px; border-bottom: 1px solid var(--border); display: grid; gap: 8px; flex-shrink: 0; }
     .form-row { display: grid; grid-template-columns: 1fr 1.3fr auto; gap: 6px; }
     .preview-bar { display: none; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 9px; border-radius: 7px; background: #ecfdf5; border: 1px solid #86efac; font-size: 12px; color: #14532d; }
@@ -419,7 +442,7 @@
     <header class="m-pane m-menu">
       <div>
         <h1>🏍️ North Expedition</h1>
-        <div class="sub">MapLibre 3D · Fotky · Stopař · Offline</div>
+        <div class="sub">MapLibre 3D · BRouter · Stopař · Offline</div>
       </div>
       <div class="tabs-bar" id="tabsBar"></div>
     </header>
@@ -462,9 +485,18 @@
           <option value="fastest">Dálnice / nejrychlejší</option>
           <option value="no_motorway">Bez dálnic</option>
           <option value="twisty_detour">Klikaté / alternativní tahy</option>
+          <option value="mix_gravel">🪨 Mix asfalt/šotolina (BRouter)</option>
           <option value="straight">Trajekt / přímá čára</option>
         </select>
         <button id="btnApplyAllLegs" class="small">Na vše</button>
+      </div>
+      <div class="gravel-slider-box">
+        <div class="gravel-slider-labels">
+          <span id="asphaltPctLabel">🛣️ Asfalt: 50 %</span>
+          <span id="gravelPctLabel">🪨 Šotolina: 50 %</span>
+        </div>
+        <input type="range" id="gravelRatioSlider" min="0" max="100" step="5" value="50" />
+        <div style="font-size:11px; color:var(--muted);" id="brouterProfileHint">BRouter profil: trekking (vyvážený mix)</div>
       </div>
       <div class="fuel-range-row">
         <label for="fuelRangeInput"><strong>⛽ Dojezd (km):</strong></label>
@@ -548,6 +580,7 @@
             <option value="no_motorway">Bez dálnic</option>
             <option value="fastest">Dálnice / nejrychlejší</option>
             <option value="twisty_detour">Klikaté / alternativní tahy</option>
+            <option value="mix_gravel">🪨 Mix asfalt/šotolina (BRouter)</option>
           </select>
           <button type="button" id="btnCalcTwoPoints" class="small primary">Spočítat</button>
           <button type="button" id="btnClearTwoPoints" class="small" style="display:none;">Skrýt</button>
@@ -739,6 +772,7 @@
     const CLOUD_DOC_PATH = "shared_expedition_v1";
     const CUSTOM_LINKS_KEY = "moto_trasa_custom_links_v1";
     const TRACKER_STORAGE_KEY = "moto_trasa_recorded_track_v1";
+    const GRAVEL_RATIO_KEY = "moto_trasa_gravel_ratio_v1";
 
     const NTFY_TOPIC = "north-moto-expedition-tajny-nazev";
     const NTFY_ENABLED = true;
@@ -796,8 +830,54 @@
       fastest:        { label: "Dálnice / nejrychlejší", color: "#d97706", dashed: false },
       no_motorway:    { label: "Bez dálnic", color: "#16a34a", dashed: false },
       twisty_detour:  { label: "Klikaté / alternativní tahy", color: "#9333ea", dashed: false },
+      mix_gravel:     { label: "🪨 Mix asfalt/šotolina (BRouter)", color: "#b45309", dashed: false },
       straight:       { label: "Trajekt / přímá čára", color: "#0284c7", dashed: true }
     };
+
+    let gravelRatioPct = Number(localStorage.getItem(GRAVEL_RATIO_KEY) ?? "50");
+    if (Number.isNaN(gravelRatioPct)) gravelRatioPct = 50;
+
+    function getBrouterProfileByRatio(pct) {
+      if (pct <= 25) return { profile: "car-eco", label: "car-eco (převážně asfalt)" };
+      if (pct <= 65) return { profile: "trekking", label: "trekking (vyvážený mix)" };
+      return { profile: "gravel", label: "gravel (maximum šotoliny)" };
+    }
+
+    function updateGravelSliderUI() {
+      const slider = document.getElementById("gravelRatioSlider");
+      const aLbl = document.getElementById("asphaltPctLabel");
+      const gLbl = document.getElementById("gravelPctLabel");
+      const hint = document.getElementById("brouterProfileHint");
+      if (slider) slider.value = String(gravelRatioPct);
+      if (aLbl) aLbl.textContent = `🛣️ Asfalt: ${100 - gravelRatioPct} %`;
+      if (gLbl) gLbl.textContent = `🪨 Šotolina: ${gravelRatioPct} %`;
+      if (hint) hint.textContent = `BRouter profil: ${getBrouterProfileByRatio(gravelRatioPct).label}`;
+    }
+
+    async function queryBrouterWithFallback(a, b, pct) {
+      const { profile } = getBrouterProfileByRatio(pct);
+      const url = `https://brouter.de/brouter?lonlats=${a.lng},${a.lat}|${b.lng},${b.lat}&profile=${encodeURIComponent(profile)}&alternativeidx=0&format=geojson`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const data = await res.json();
+        const feat = data?.features?.[0];
+        const coordsRaw = feat?.geometry?.coordinates;
+        if (!Array.isArray(coordsRaw) || coordsRaw.length < 2) return null;
+        const props = feat.properties || {};
+        const distM = Number(props["track-length"]) || 0;
+        const totalTimeS = Number(props["total-time"]) || Math.round((distM / 1000) / 48 * 3600);
+        return {
+          km: distM / 1000,
+          durationSec: totalTimeS,
+          coords: coordsRaw.map(([lng, lat]) => [lat, lng]),
+          steps: [],
+          dashed: false
+        };
+      } catch (e) {
+        return null;
+      }
+    }
 
     function distMeters(lat1, lng1, lat2, lng2) {
       const R = 6371000, rad = Math.PI / 180;
@@ -1422,6 +1502,10 @@
         const isFerry = (a.type === "ferry" || b.type === "ferry" || style === "straight");
         return { km: straightMeters / 1000, durationSec: Math.round((straightMeters / 1000) / (isFerry ? 32 : 55) * 3600), coords: fallbackCoords, steps: [], dashed: true, color: st.color };
       }
+      if (style === "mix_gravel") {
+        const brouter = await queryBrouterWithFallback(a, b, gravelRatioPct);
+        if (brouter) return { ...brouter, color: st.color };
+      }
       const road = await queryOsrmWithFallback(a, b, style);
       if (road) return { ...road, color: st.color };
       return { km: straightMeters / 1000, durationSec: null, coords: fallbackCoords, steps: [], dashed: true, color: st.color };
@@ -1790,6 +1874,15 @@
       else if (mapNavPickTarget === "to") { hint.textContent = "Klepni do mapy pro výběr CÍLE (Do)…"; hint.classList.add("visible"); }
       else hint.classList.remove("visible");
     }
+
+    document.getElementById("gravelRatioSlider")?.addEventListener("input", (e) => {
+      gravelRatioPct = Number(e.target.value);
+      localStorage.setItem(GRAVEL_RATIO_KEY, String(gravelRatioPct));
+      updateGravelSliderUI();
+    });
+    document.getElementById("gravelRatioSlider")?.addEventListener("change", () => {
+      if (getPoints().some(p => p.legStyle === "mix_gravel")) updateRouteGeometry();
+    });
 
     document.getElementById("btnTrackToggle").addEventListener("click", toggleTrackRecording);
     document.getElementById("btnNavTrackToggle").addEventListener("click", toggleTrackRecording);
@@ -2337,6 +2430,7 @@
     window.addEventListener("orientationchange", () => setTimeout(() => map.resize(), 250));
     window.addEventListener("resize", () => { if (document.body.classList.contains("nav-active")) map.resize(); });
 
+    updateGravelSliderUI();
     renderCustomLinks();
     renderRecordedTrack();
     renderAll(false);
