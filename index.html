@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
   <style>
     :root {
-      --bg: #eef2f6;
+      --bg: #e9eef5;
       --panel: #f8fafc;
       --card: #ffffff;
       --subtle: #f1f5f9;
@@ -32,11 +32,11 @@
     }
 
     body.dark-mode {
-      --bg: #0b1120;
+      --bg: #070d19;
       --panel: #0f172a;
-      --card: #1e293b;
-      --subtle: #162032;
-      --border: #334155;
+      --card: #162033;
+      --subtle: #1e293b;
+      --border: #2c3b52;
       --border-strong: #475569;
       --text: #f1f5f9;
       --muted: #94a3b8;
@@ -54,17 +54,17 @@
     body.dark-mode .tracker-stats,
     body.dark-mode .popup-coords-box,
     body.dark-mode .popup-cat {
-      background: #1e293b;
+      background: #162033;
       color: #f1f5f9;
     }
     body.dark-mode .popup-card { color: #f1f5f9; }
-    body.dark-mode .maplibregl-popup-content { background: #1e293b; color: #f1f5f9; border: 1px solid #475569; }
-    body.dark-mode .maplibregl-popup-tip { border-top-color: #1e293b; }
-    body.dark-mode .cat-btn { background: #1e293b; color: #f1f5f9; }
+    body.dark-mode .maplibregl-popup-content { background: #162033; color: #f1f5f9; border: 1px solid #475569; }
+    body.dark-mode .maplibregl-popup-tip { border-top-color: #162033; }
+    body.dark-mode .cat-btn { background: #162033; color: #f1f5f9; }
     body.dark-mode .cat-btn.open { background: #38bdf8; color: #0f172a; }
     body.dark-mode .point-note { color: #cbd5e1; }
     body.dark-mode .popup-note { background: #422006; color: #fef3c7; }
-    body.dark-mode .photo-upload-row { background: #162032; }
+    body.dark-mode .photo-upload-row { background: #162033; }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
@@ -103,8 +103,8 @@
     }
 
     header {
-      padding: 10px 14px;
-      background: var(--card);
+      padding: 12px 14px;
+      background: linear-gradient(180deg, var(--card) 0%, var(--subtle) 100%);
       border-bottom: 1px solid var(--border);
       display: flex;
       flex-direction: column;
@@ -114,7 +114,7 @@
       min-width: 0;
       overflow: hidden;
     }
-    header h1 { margin: 0; font-size: 16px; }
+    header h1 { margin: 0; font-size: 16.5px; letter-spacing: -0.01em; }
     header .sub { font-size: 11px; color: var(--muted); }
 
     .tabs-bar {
@@ -130,81 +130,137 @@
     .route-tab {
       flex: 0 0 auto;
       white-space: nowrap;
-      padding: 5px 10px;
+      padding: 6px 11px;
       font-size: 12px;
       font-weight: 600;
-      border-radius: 7px;
+      border-radius: 9px;
       background: var(--card);
       border: 1px solid var(--border-strong);
       color: var(--text);
       cursor: pointer;
+      transition: all 0.15s ease;
     }
-    .route-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .route-tab.active {
+      background: linear-gradient(135deg, #d97706, #b45309);
+      color: #fff;
+      border-color: #b45309;
+      box-shadow: 0 2px 6px rgba(180, 83, 9, 0.28);
+    }
 
-    .top-actions { padding: 7px 14px; background: #fff; border-bottom: 1px solid var(--border); display: flex; gap: 5px; flex-wrap: wrap; flex-shrink: 0; }
+    .top-actions {
+      padding: 8px 14px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
 
     .category-toolbar {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      padding: 8px 14px;
-      background: #f1f5f9;
+      gap: 7px;
+      padding: 9px 14px;
+      background: var(--subtle);
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
     }
     .cat-btn {
       justify-content: center;
-      padding: 7px 6px;
+      padding: 8px 8px;
       font-size: 12px;
-      background: #fff;
+      background: var(--card);
       border: 1px solid var(--border-strong);
-      border-radius: 9px;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      border-radius: 10px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+      transition: all 0.15s ease;
     }
-    .cat-btn.open { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .cat-btn.open {
+      background: #0f172a;
+      color: #fff;
+      border-color: #0f172a;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2);
+    }
+
     .cat-drawer {
       display: none;
-      padding: 10px 14px;
-      background: #fff;
+      padding: 12px 14px;
+      background: linear-gradient(180deg, var(--card) 0%, var(--subtle) 100%);
       border-bottom: 1px solid var(--border-strong);
-      box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.04);
+      box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.05);
       flex-shrink: 0;
     }
     .cat-drawer.open { display: block; }
-    .cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-    .cat-grid button { justify-content: space-between; padding: 7px 9px; font-size: 12px; }
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+    .cat-grid button {
+      justify-content: space-between;
+      padding: 8px 10px;
+      font-size: 12px;
+      border-radius: 10px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
 
     .sw-btn {
       display: inline-flex !important;
       align-items: center;
       justify-content: space-between !important;
-      gap: 6px;
+      gap: 8px;
+      position: relative;
     }
     .sw-pill {
       font-size: 10px;
       font-weight: 800;
-      letter-spacing: 0.03em;
-      padding: 2px 6px;
+      letter-spacing: 0.04em;
+      padding: 2px 7px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.12);
+      background: rgba(15, 23, 42, 0.1);
       color: var(--text);
       flex-shrink: 0;
+      border: 1px solid rgba(15, 23, 42, 0.12);
     }
     button.toggle-on {
-      background: #0f172a !important;
+      background: linear-gradient(135deg, #0f172a, #1e293b) !important;
       color: #fff !important;
       border-color: #22c55e !important;
-      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.35);
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.28), 0 4px 10px rgba(15, 23, 42, 0.18);
     }
     button.toggle-on .sw-pill {
       background: #22c55e;
       color: #052e16;
+      border-color: #4ade80;
     }
     body.dark-mode button.toggle-on {
-      background: #0284c7 !important;
+      background: linear-gradient(135deg, #0369a1, #0284c7) !important;
       color: #fff !important;
       border-color: #4ade80 !important;
     }
+
+    .legend-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
 
     details.box { border-bottom: 1px solid var(--border); background: var(--panel); flex-shrink: 0; }
     details.box > summary { list-style: none; cursor: pointer; padding: 9px 14px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); display: flex; justify-content: space-between; align-items: center; user-select: none; }
@@ -233,12 +289,12 @@
 
     .gravel-slider-box {
       margin-top: 8px;
-      padding: 8px 10px;
-      background: var(--subtle);
+      padding: 9px 11px;
+      background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
       display: grid;
-      gap: 4px;
+      gap: 5px;
       font-size: 12px;
     }
     .gravel-slider-labels {
@@ -272,7 +328,7 @@
     .two-point-result { font-size: 12.5px; font-weight: 600; color: #78350f; background: #fef3c7; border: 1px solid #fde68a; border-radius: 7px; padding: 6px 9px; margin-top: 6px; display: none; }
     .two-point-result.visible { display: block; }
 
-    .tracker-stats { font-size: 12px; font-weight: 600; color: #0f172a; background: #f1f5f9; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; margin-top: 6px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .tracker-stats { font-size: 12px; font-weight: 600; color: var(--text); background: var(--subtle); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; margin-top: 6px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 
     .filter-box { background: var(--subtle); padding: 9px 14px; border-bottom: 1px solid var(--border); display: grid; gap: 6px; flex-shrink: 0; }
     .filter-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -284,7 +340,7 @@
     .chip { white-space: nowrap; padding: 4px 10px; font-size: 11.5px; border-radius: 999px; background: var(--card); border: 1px solid var(--border-strong); }
     .chip.active { background: #0f172a; color: #fff; border-color: #0f172a; }
 
-    .summary-strip { padding: 6px 14px; font-size: 12px; font-weight: 700; background: #e2e8f0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; flex-shrink: 0; }
+    .summary-strip { padding: 7px 14px; font-size: 12px; font-weight: 700; background: var(--subtle); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; flex-shrink: 0; }
     .days-strip { padding: 5px 14px; font-size: 11.5px; font-weight: 600; color: #0369a1; background: #e0f2fe; border-bottom: 1px solid #bae6fd; display: none; flex-wrap: wrap; gap: 6px; flex-shrink: 0; }
     .days-strip.visible { display: flex; }
 
@@ -302,11 +358,11 @@
       grid-column: 1 / -1;
     }
 
-    .elevation-box { display: none; padding: 8px 14px; background: #fff; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .elevation-box { display: none; padding: 8px 14px; background: var(--card); border-bottom: 1px solid var(--border); flex-shrink: 0; }
     .elevation-box.visible { display: block; }
     .elevation-stats { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
 
-    .status-bar { padding: 5px 14px; font-size: 11.5px; color: var(--muted); background: var(--card); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-shrink: 0; }
+    .status-bar { padding: 6px 14px; font-size: 11.5px; color: var(--muted); background: var(--card); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-shrink: 0; }
     .cloud-pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #dcfce7; color: #166534; white-space: nowrap; }
     .cloud-pill.offline { background: #fef3c7; color: #92400e; }
 
@@ -326,10 +382,11 @@
     .badge.overnight-badge { background: #e0e7ff; border-color: #a5b4fc; color: #3730a3; }
     .badge.dist-badge { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
     .badge.route-tag { background: #e0f2fe; border-color: #7dd3fc; color: #0369a1; cursor: pointer; }
-    .point-note { font-size: 12.5px; color: #334155; white-space: pre-wrap; }
+    .point-note { font-size: 12.5px; color: var(--muted); white-space: pre-wrap; }
     .point-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .leg-bar { margin-top: 4px; padding-top: 7px; border-top: 1px dashed var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--muted); }
     .leg-meta { color: #92400e; background: var(--accent-soft); padding: 3px 8px; border-radius: 6px; font-weight: 700; }
+    .leg-src { font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 5px; background: var(--subtle); border: 1px solid var(--border); color: var(--muted); }
 
     .popup-card { color: #0f172a; min-width: 215px; max-width: 265px; font-family: system-ui, -apple-system, sans-serif; }
     .popup-title { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
@@ -523,6 +580,10 @@
     </div>
 
     <div id="drawerRoads" class="cat-drawer m-pane m-menu">
+      <div class="drawer-header">
+        <span>Vrstvy silnic &amp; směrování</span>
+        <button type="button" id="btnClearAllRoadLayers" class="small" style="padding:2px 7px; font-size:11px;">Vypnout vrstvy</button>
+      </div>
       <div class="cat-grid">
         <button id="btnPickMap" class="small sw-btn"><span>📍 Kliknout bod</span><span class="sw-pill">OFF</span></button>
         <button id="btnRoutingMode" class="small sw-btn toggle-on"><span>🧭 Silnice (OSRM)</span><span class="sw-pill">ON</span></button>
@@ -533,6 +594,12 @@
         <button id="btnFindFords" class="small sw-btn" style="background:#e0f2fe; border-color:#0284c7; color:#0c4a6e;"><span>🌊 Brody</span><span class="sw-pill">OFF</span></button>
         <button id="btnFindPasses" class="small sw-btn" style="background:#f1f5f9; border-color:#475569; color:#0f172a;"><span>🏔️ Průsmyky</span><span class="sw-pill">OFF</span></button>
         <button id="btnElevation" class="small sw-btn" style="background:#ede9fe; border-color:#7c3aed; color:#4c1d95; grid-column: span 2;"><span>📏 Výškový profil</span><span class="sw-pill">OFF</span></button>
+      </div>
+      <div class="legend-strip">
+        <span class="legend-item"><span class="legend-dot" style="background:#2563eb;"></span>Asfalt (BRouter)</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#b45309;"></span>Šotolina</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#16a34a;"></span>Bez dálnic</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#0284c7;"></span>Trajekt / čára</span>
       </div>
       <div class="btn-row" style="align-items:center; margin-top:8px;">
         <label for="defaultLegStyleSelect" style="font-size:12px;"><strong>Styl úseků:</strong></label>
@@ -562,6 +629,10 @@
     </div>
 
     <div id="drawerTips" class="cat-drawer m-pane m-menu">
+      <div class="drawer-header">
+        <span>Body zájmu &amp; meteo vrstvy</span>
+        <button type="button" id="btnClearAllTipLayers" class="small" style="padding:2px 7px; font-size:11px;">Vypnout vrstvy</button>
+      </div>
       <div class="cat-grid">
         <button id="btnFindFuel" class="small sw-btn" style="background:#fef3c7; border-color:#f59e0b; color:#92400e;"><span>⛽ Benzínky</span><span class="sw-pill">OFF</span></button>
         <button id="btnFindTips" class="small sw-btn" style="background:#dcfce7; border-color:#16a34a; color:#14532d;"><span>📍 Kempy/Bunkry</span><span class="sw-pill">OFF</span></button>
@@ -575,6 +646,7 @@
     </div>
 
     <div id="drawerFiles" class="cat-drawer m-pane m-menu">
+      <div class="drawer-header"><span>Import &amp; export tras</span></div>
       <div class="cat-grid">
         <button id="btnImportGpxKmlTrigger" class="small">📥 Import GPX/KML</button>
         <button id="btnExportGpx" class="small">📤 Export GPX</button>
@@ -645,7 +717,7 @@
     </details>
 
     <details class="box m-pane m-menu" id="secLinks">
-      <summary><span>🔗 Odkazy, uzavírky & přístřešky (NO / SE / DK)</span><span>▾</span></summary>
+      <summary><span>🔗 Odkazy, uzavírky &amp; přístřešky (NO / SE / DK)</span><span>▾</span></summary>
       <div class="box-body" style="display:grid; gap:7px;">
         <div class="btn-row" style="margin-top:0;">
           <a class="btn-link small" href="https://www.vegvesen.no/trafikk/" target="_blank" rel="noopener noreferrer">🇳🇴 Vegvesen</a>
@@ -982,27 +1054,19 @@
         else segments.push({ color: "#64748b", coordinates: rest });
       }
 
-      const total = stats.paved + stats.gravel + stats.unknown || 1;
-      const pPct = Math.round((stats.paved / total) * 100);
-      const gPct = Math.round((stats.gravel / total) * 100);
-      const uPct = 100 - pPct - gPct;
-      if (typeof setStatus === "function") {
-        setStatus(`BRouter povrch: 🔵 asfalt ${pPct}% · 🟤 šotolina ${gPct}% · neznámé ${uPct}%`);
-      }
-
       return segments.length ? segments : null;
     }
 
     async function queryBrouterWithFallback(a, b, pct) {
       const straightKm = distMeters(a.lat, a.lng, b.lat, b.lng) / 1000;
-      if (a.type === "ferry" || b.type === "ferry" || straightKm > 400) {
+      if (a.type === "ferry" || b.type === "ferry" || straightKm > 350) {
         return null;
       }
 
       const { profile } = getBrouterProfileByRatio(pct);
       const url = `https://brouter.de/brouter?lonlats=${a.lng},${a.lat}|${b.lng},${b.lat}&profile=${encodeURIComponent(profile)}&alternativeidx=0&format=geojson`;
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      const timeoutId = setTimeout(() => controller.abort(), 7000);
 
       try {
         const res = await fetch(url, { signal: controller.signal });
@@ -1021,6 +1085,7 @@
           durationSec: totalTimeS,
           coords: coordsRaw.map(([lng, lat]) => [Number(lat), Number(lng)]),
           surfaceSegments,
+          source: "brouter",
           steps: [],
           dashed: false
         };
@@ -1708,7 +1773,7 @@
             if (data.code === "Ok" && chosen?.geometry?.coordinates) {
               const steps = [];
               (chosen.legs || []).forEach(leg => (leg.steps || []).forEach(st => steps.push({ lat: st.maneuver.location[1], lng: st.maneuver.location[0], text: formatManeuverCs(st) })));
-              return { km: chosen.distance / 1000, durationSec: chosen.duration, coords: chosen.geometry.coordinates.map(([lng, lat]) => [lat, lng]), steps, dashed: false };
+              return { km: chosen.distance / 1000, durationSec: chosen.duration, coords: chosen.geometry.coordinates.map(([lng, lat]) => [lat, lng]), source: "osrm", steps, dashed: false };
             }
           } catch (e) {}
         }
@@ -1720,9 +1785,18 @@
       const st = LEG_STYLES[style] || LEG_STYLES.no_motorway;
       const straightMeters = distMeters(a.lat, a.lng, b.lat, b.lng);
       const fallbackCoords = [[a.lat, a.lng], [b.lat, b.lng]];
-      if (!useOsrmRouting || style === "straight") {
-        const isFerry = (a.type === "ferry" || b.type === "ferry" || style === "straight");
-        return { km: straightMeters / 1000, durationSec: Math.round((straightMeters / 1000) / (isFerry ? 32 : 55) * 3600), coords: fallbackCoords, steps: [], dashed: true, color: st.color };
+      const isFerry = (a.type === "ferry" || b.type === "ferry" || style === "straight");
+
+      if (!useOsrmRouting || isFerry) {
+        return {
+          km: straightMeters / 1000,
+          durationSec: Math.round((straightMeters / 1000) / (isFerry ? 32 : 55) * 3600),
+          coords: fallbackCoords,
+          source: isFerry ? "ferry" : "straight",
+          steps: [],
+          dashed: true,
+          color: "#0284c7"
+        };
       }
       if (style === "mix_gravel") {
         const brouter = await queryBrouterWithFallback(a, b, gravelRatioPct);
@@ -1730,7 +1804,7 @@
       }
       const road = await queryOsrmWithFallback(a, b, style);
       if (road) return { ...road, color: st.color };
-      return { km: straightMeters / 1000, durationSec: null, coords: fallbackCoords, steps: [], dashed: true, color: st.color };
+      return { km: straightMeters / 1000, durationSec: null, coords: fallbackCoords, source: "fallback", steps: [], dashed: true, color: st.color };
     }
 
     function drawAllLegs() {
@@ -2182,6 +2256,21 @@
       if (getPoints().some(p => p.legStyle === "mix_gravel")) updateRouteGeometry();
     });
 
+    document.getElementById("btnClearAllRoadLayers")?.addEventListener("click", () => {
+      clearPoiLayer();
+      clearFuelRangeMarkers();
+      ["btnFindScenic", "btnFindGravel", "btnFindFords", "btnFindPasses", "btnElevation"].forEach(id => setToggleBtnState(id, false));
+      document.getElementById("elevationBox")?.classList.remove("visible");
+      setStatus("Vrstvy silnic vypnuty.");
+    });
+    document.getElementById("btnClearAllTipLayers")?.addEventListener("click", () => {
+      clearPoiLayer();
+      closeActivePopup();
+      if (radarActive) toggleRainRadar();
+      ["btnFindFuel", "btnFindTips", "btnFindAttractions", "btnFindFoodWater", "btnFindMoto", "btnWeather", "btnSos"].forEach(id => setToggleBtnState(id, false));
+      setStatus("Vrstvy tipů vypnuty.");
+    });
+
     document.getElementById("btnTrackToggle")?.addEventListener("click", toggleTrackRecording);
     document.getElementById("btnNavTrackToggle")?.addEventListener("click", toggleTrackRecording);
     document.getElementById("btnTrackPause")?.addEventListener("click", () => {
@@ -2406,8 +2495,9 @@
       if (!isCurrentRoute || idx >= totalPts - 1) return "";
       const currentStyle = LEG_STYLES[pt.legStyle] ? pt.legStyle : "no_motorway", m = legMetrics[idx];
       const metricText = m ? `${m.km.toFixed(1)} km${typeof m.durationSec === "number" ? ` · ~${formatDuration(m.durationSec)}` : ""}` : "...";
+      const srcLabel = m?.source === "brouter" ? "BRouter" : m?.source === "osrm" ? "OSRM" : m?.source === "ferry" ? "Trajekt" : m?.source ? "Fallback" : "";
       const opts = Object.entries(LEG_STYLES).map(([k, cfg]) => `<option value="${k}" ${k === currentStyle ? "selected" : ""}>${escapeHtml(cfg.label)}</option>`).join("");
-      return `<div class="leg-bar"><div><span>Úsek ${idx + 1}→${idx + 2}: </span><select class="leg-style-select" data-leg-idx="${idx}">${opts}</select></div><span class="leg-meta">${escapeHtml(metricText)}</span></div>`;
+      return `<div class="leg-bar"><div><span>Úsek ${idx + 1}→${idx + 2}: </span><select class="leg-style-select" data-leg-idx="${idx}">${opts}</select></div><div style="display:flex; gap:5px; align-items:center;">${srcLabel ? `<span class="leg-src">${srcLabel}</span>` : ""}<span class="leg-meta">${escapeHtml(metricText)}</span></div></div>`;
     }
     function buildPositionOptions(total, currentIdx) {
       let html = ""; for (let i = 0; i < total; i++) html += `<option value="${i}" ${i === currentIdx ? "selected" : ""}>#${i + 1}</option>`;
