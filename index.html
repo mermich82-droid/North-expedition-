@@ -174,6 +174,19 @@
     .cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
     .cat-grid button { justify-content: flex-start; padding: 7px 9px; font-size: 12px; }
 
+    /* ON / OFF přepínací stav pro položky pod Silnice a Tipy */
+    button.toggle-on {
+      background: #0f172a !important;
+      color: #fff !important;
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+    }
+    body.dark-mode button.toggle-on {
+      background: #0284c7 !important;
+      color: #fff !important;
+      border-color: #7dd3fc !important;
+    }
+
     details.box { border-bottom: 1px solid var(--border); background: var(--panel); flex-shrink: 0; }
     details.box > summary { list-style: none; cursor: pointer; padding: 9px 14px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); display: flex; justify-content: space-between; align-items: center; user-select: none; }
     details.box > summary::-webkit-details-marker { display: none; }
@@ -918,7 +931,7 @@
           if (d < 0.00008 && j > startIdx) break;
         }
 
-        let color = "#2563eb";
+        let color = "#64748b";
         let kind = "unknown";
 
         if (mainRoadRegex.test(tags) || pavedRegex.test(tags)) {
@@ -947,7 +960,7 @@
         const rest = coordsRaw.slice(startIdx).map(c => [Number(c[0]), Number(c[1])]);
         const prev = segments[segments.length - 1];
         if (prev) prev.coordinates.push(...rest.slice(1));
-        else segments.push({ color: "#2563eb", coordinates: rest });
+        else segments.push({ color: "#64748b", coordinates: rest });
       }
 
       const total = stats.paved + stats.gravel + stats.unknown || 1;
@@ -1169,6 +1182,18 @@
     let userGpsMarker = null, userGpsCoords = null, tempMarker = null, routeRequestSeq = 0;
     let routeMarkers = [], fuelRangeMarkers = [], poiMarkers = [], activePopup = null;
     let customTwoPointResult = null, radarLayerId = "radar-layer", radarTimer = null, radarActive = false;
+
+    // Aktivní přepínače (ON/OFF) pro položky v menu pod Silnice a Tipy
+    const activeToggles = new Set();
+    function setToggleBtnState(btnId, isOn) {
+      const btn = document.getElementById(btnId);
+      if (isOn) activeToggles.add(btnId);
+      else activeToggles.delete(btnId);
+      if (btn) btn.classList.toggle("toggle-on", isOn);
+    }
+    function clearPoiToggleStates() {
+      ["btnFindScenic", "btnFindGravel", "btnFindFords", "btnFindPasses", "btnFindFuel", "btnFindTips", "btnFindAttractions", "btnFindFoodWater", "btnFindMoto"].forEach(id => setToggleBtnState(id, false));
+    }
 
     let isRecordingTrack = false, isTrackPaused = false;
     let recordedTrack = [];
@@ -1753,6 +1778,23 @@
       setGeoJson("tips-lines-src", emptyFC());
     }
 
+    // Přepínání ON/OFF pro vrstvy z Overpassu (Silnice & Tipy)
+    async function togglePoiLayer(btnId, loaderFn, label) {
+      if (activeToggles.has(btnId)) {
+        clearPoiLayer();
+        setToggleBtnState(btnId, false);
+        setStatus(`Vypnuto: ${label}`);
+        return;
+      }
+      clearPoiToggleStates();
+      setToggleBtnState(btnId, true);
+      setStatus(`⏳ Načítám: ${label}...`);
+      const ok = await loaderFn();
+      if (ok === false) {
+        setToggleBtnState(btnId, false);
+      }
+    }
+
     function addPoiMarker(lat, lon, icon, label, name, color, appType, noteText = "") {
       const el = document.createElement("div"); el.className = "poi-dot"; el.style.background = color;
       const mk = new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map);
@@ -1783,13 +1825,15 @@
     async function findFuelStations() {
       setMobileTab("map"); clearPoiLayer();
       const data = await fetchOverpass(`[out:json][timeout:15];node["amenity"="fuel"](${getMapBbox()});out center 50;`);
-      if (!data) return;
+      if (!data) { setStatus("Benzínky se nepodařilo načíst."); return false; }
       data.elements.forEach(el => { const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (lat && lon) addPoiMarker(lat, lon, "⛽", "Benzínka", el.tags?.name || "Benzínka", "#e11d48", "road", "Benzínka"); });
+      setStatus(`⛽ Nalezeno benzínek: ${data.elements.length}`);
+      return true;
     }
     async function findRouteTips() {
       setMobileTab("map"); clearPoiLayer(); const bbox = getMapBbox();
       const data = await fetchOverpass(`[out:json][timeout:18];(node["tourism"="camp_site"](${bbox});node["amenity"="shelter"](${bbox});node["tourism"="wilderness_hut"](${bbox});node["tourism"="viewpoint"](${bbox});node["historic"="bunker"](${bbox}););out center 60;`);
-      if (!data) return;
+      if (!data) { setStatus("Kempy a bunkry se nepodařilo načíst."); return false; }
       data.elements.forEach(el => {
         const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (!lat || !lon) return;
         const t = el.tags || {}; let icon = "📍", label = "Tip", color = "#16a34a", appType = "road";
@@ -1799,23 +1843,29 @@
         else if (t.historic === "bunker") { icon = "🪖"; label = "Bunkr"; color = "#f97316"; appType = "bunker"; }
         addPoiMarker(lat, lon, icon, label, t.name || label, color, appType);
       });
+      setStatus(`📍 Nalezeno tipů: ${data.elements.length}`);
+      return true;
     }
     async function findAttractions() {
       setMobileTab("map"); clearPoiLayer(); const bbox = getMapBbox();
       const data = await fetchOverpass(`[out:json][timeout:20];(node["tourism"="attraction"](${bbox});node["tourism"="museum"](${bbox});node["waterway"="waterfall"](${bbox});node["historic"~"castle|ruins|monument"](${bbox}););out center 80;`);
-      if (!data) return;
+      if (!data) { setStatus("Atrakce se nepodařilo načíst."); return false; }
       data.elements.forEach(el => { const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (lat && lon) addPoiMarker(lat, lon, "📸", "Atrakce", el.tags?.name || "Atrakce", "#9333ea", "road"); });
+      setStatus(`📸 Nalezeno atrakcí: ${data.elements.length}`);
+      return true;
     }
     async function findFoodWater() {
       setMobileTab("map"); clearPoiLayer(); const bbox = getMapBbox();
       const data = await fetchOverpass(`[out:json][timeout:18];(node["shop"~"supermarket|convenience"](${bbox});node["amenity"="drinking_water"](${bbox}););out center 80;`);
-      if (!data) return;
+      if (!data) { setStatus("Obchody/vodu se nepodařilo načíst."); return false; }
       data.elements.forEach(el => { const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (!lat || !lon) return; const w = el.tags?.amenity === "drinking_water"; addPoiMarker(lat, lon, w ? "🚰" : "🏪", w ? "Voda" : "Obchod", el.tags?.name || (w ? "Pitná voda" : "Obchod"), "#0891b2", w ? "camping" : "food"); });
+      setStatus(`🏪 Nalezeno obchodů/vody: ${data.elements.length}`);
+      return true;
     }
     async function findGravelRoads() {
       setMobileTab("map"); clearPoiLayer(); const bbox = getMapBbox();
       const data = await fetchOverpass(`[out:json][timeout:30];(way["highway"~"track|unclassified|tertiary"]["surface"~"gravel|fine_gravel|unpaved|dirt"](${bbox}););out geom 200;`);
-      if (!data) return;
+      if (!data) { setStatus("Šotoliny se nepodařilo načíst."); return false; }
       const feats = data.elements.filter(el => el.type === "way" && el.geometry?.length >= 2).map(el => ({
         type: "Feature",
         properties: { name: el.tags?.name ? `Šotolina: ${el.tags.name}` : "Šotolina", color: "#b45309", kind: "gravel" },
@@ -1823,12 +1873,14 @@
       }));
       const fc = { type: "FeatureCollection", features: feats };
       setGeoJson("tips-lines-bg-src", fc); setGeoJson("tips-lines-src", fc);
+      setStatus(`🪨 Zobrazeno šotolinových úseků: ${feats.length}`);
+      return true;
     }
     async function findFords() {
       setMobileTab("map"); clearPoiLayer(); const bbox = getMapBbox();
       setStatus("🌊 Hledám brody pro motorová vozidla...");
       const data = await fetchOverpass(`[out:json][timeout:20];(node["ford"="yes"](${bbox});way["ford"="yes"]["highway"~"^(track|unclassified|tertiary|secondary|primary|residential|service)$"](${bbox}););out center 80;`);
-      if (!data) return setStatus("Brody se nepodařilo načíst.");
+      if (!data) { setStatus("Brody se nepodařilo načíst."); return false; }
       let count = 0;
       data.elements.forEach(el => {
         const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon;
@@ -1840,29 +1892,36 @@
         addPoiMarker(lat, lon, "🌊", "Brod (vozidla)", name, "#0284c7", "gravel", `Brod přes řeku${depth}`);
       });
       setStatus(`🌊 Nalezeno brodů v oblasti: ${count}`);
+      return true;
     }
     async function findScenicRoutes() {
       setMobileTab("map"); clearPoiLayer(); const bbox = getMapBbox();
       const data = await fetchOverpass(`[out:json][timeout:25];(way["scenic"="yes"](${bbox});relation["network"="no:turistveg"](${bbox}););out geom 80;`);
-      if (!data) return;
+      if (!data) { setStatus("Scenic trasy se nepodařilo načíst."); return false; }
       const feats = data.elements.filter(el => el.type === "way" && el.geometry?.length >= 2).map(el => ({
         type: "Feature",
         properties: { name: el.tags?.name || "Scenic trasa", color: "#e11d48", kind: "scenic" },
         geometry: { type: "LineString", coordinates: el.geometry.map(pt => [pt.lon, pt.lat]) }
       }));
       setGeoJson("tips-lines-src", { type: "FeatureCollection", features: feats });
+      setStatus(`🛣️ Zobrazeno scenic úseků: ${feats.length}`);
+      return true;
     }
     async function findMotoPlaces() {
       setMobileTab("map"); clearPoiLayer(); const bbox = getMapBbox();
       const data = await fetchOverpass(`[out:json][timeout:18];(node["shop"~"motorcycle|motorcycle_repair"](${bbox});node["club"="motorcycle"](${bbox}););out center 60;`);
-      if (!data) return;
+      if (!data) { setStatus("Moto servisy se nepodařilo načíst."); return false; }
       data.elements.forEach(el => { const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (lat && lon) addPoiMarker(lat, lon, "🏍️", "Moto", el.tags?.name || "Moto místo", "#d97706", "road"); });
+      setStatus(`🏍️ Nalezeno moto míst: ${data.elements.length}`);
+      return true;
     }
     async function findMountainPasses() {
       setMobileTab("map"); clearPoiLayer(); const bbox = getMapBbox();
       const data = await fetchOverpass(`[out:json][timeout:18];(node["mountain_pass"="yes"](${bbox});node["natural"="saddle"](${bbox}););out center 80;`);
-      if (!data) return;
+      if (!data) { setStatus("Průsmyky se nepodařilo načíst."); return false; }
       data.elements.forEach(el => { const lat = el.lat || el.center?.lat, lon = el.lon || el.center?.lon; if (lat && lon) addPoiMarker(lat, lon, "🏔️", "Průsmyk", el.tags?.name || "Průsmyk", "#475569", "road"); });
+      setStatus(`🏔️ Nalezeno průsmyků: ${data.elements.length}`);
+      return true;
     }
 
     function weatherCodeToText(c) {
@@ -1872,12 +1931,18 @@
       return "🌡️ Aktuálně";
     }
     async function checkWeather() {
+      if (activeToggles.has("btnWeather")) {
+        closeActivePopup();
+        setToggleBtnState("btnWeather", false);
+        return;
+      }
       setMobileTab("map");
       const target = (userGpsCoords && document.body.classList.contains("nav-active")) ? userGpsCoords : { lat: map.getCenter().lat, lng: map.getCenter().lng };
       try {
         const cw = (await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${target.lat.toFixed(4)}&longitude=${target.lng.toFixed(4)}&current_weather=true`)).json()).current_weather;
+        setToggleBtnState("btnWeather", true);
         showPopup(target.lat, target.lng, `<div class="popup-card"><div class="popup-title">Aktuální počasí zde</div><div>${weatherCodeToText(cw.weathercode)} · ${cw.temperature} °C · vítr ${cw.windspeed} km/h</div></div>`);
-      } catch {}
+      } catch { setToggleBtnState("btnWeather", false); }
     }
 
     async function toggleRainRadar() {
@@ -1886,14 +1951,16 @@
         if (radarTimer) clearInterval(radarTimer); radarTimer = null;
         if (map.getLayer(radarLayerId)) map.removeLayer(radarLayerId);
         if (map.getSource("radar-src")) map.removeSource("radar-src");
-        radarActive = false; btn?.classList.remove("active-mode"); navBtn?.classList.remove("active-mode"); return;
+        radarActive = false; btn?.classList.remove("active-mode", "toggle-on"); navBtn?.classList.remove("active-mode");
+        setStatus("🌧️ Radar vypnut.");
+        return;
       }
       setMobileTab("map");
       try {
         const data = await (await fetch("https://api.rainviewer.com/public/weather-maps.json")).json();
         const frames = [...(data?.radar?.past || []).slice(-4), ...(data?.radar?.nowcast || [])];
         if (!frames.length) return;
-        radarActive = true; btn?.classList.add("active-mode"); navBtn?.classList.add("active-mode");
+        radarActive = true; btn?.classList.add("active-mode", "toggle-on"); navBtn?.classList.add("active-mode");
         let idx = 0;
         const showFrame = () => {
           const url = `${data.host}${frames[idx].path}/256/{z}/{x}/{y}/2/1_1.png`;
@@ -1904,14 +1971,21 @@
           idx = (idx + 1) % frames.length;
         };
         showFrame(); radarTimer = setInterval(showFrame, 1200);
+        setStatus("🌧️ Radar zapnut.");
       } catch {}
     }
 
     async function triggerSosAndService() {
+      if (activeToggles.has("btnSos")) {
+        closeActivePopup();
+        setToggleBtnState("btnSos", false);
+        return;
+      }
       setMobileTab("map");
       const target = (userGpsCoords && document.body.classList.contains("nav-active")) ? userGpsCoords : { lat: map.getCenter().lat, lng: map.getCenter().lng };
       const lat = target.lat.toFixed(6), lng = target.lng.toFixed(6);
       try { await navigator.clipboard.writeText(`SOS / Poloha: ${lat}, ${lng} | ${googleMapsUrl(lat, lng)}`); } catch (e) {}
+      setToggleBtnState("btnSos", true);
       showPopup(target.lat, target.lng, `<div class="popup-card"><div class="popup-title">🆘 Poloha zkopírována!</div><div>${lat}, ${lng}</div></div>`);
     }
 
@@ -1926,6 +2000,12 @@
     }
 
     async function showElevationProfile() {
+      const box = document.getElementById("elevationBox");
+      if (activeToggles.has("btnElevation") || box?.classList.contains("visible")) {
+        box?.classList.remove("visible");
+        setToggleBtnState("btnElevation", false);
+        return;
+      }
       setMobileTab("list");
       const allCoords = [], pts = getPoints();
       for (let i = 0; i < pts.length - 1; i++) (legMetrics[i]?.coords || []).forEach(pt => allCoords.push(pt));
@@ -1938,7 +2018,8 @@
         const minE = Math.min(...elevs), maxE = Math.max(...elevs);
         let gain = 0; for (let i = 1; i < elevs.length; i++) if (elevs[i] > elevs[i - 1]) gain += elevs[i] - elevs[i - 1];
         document.getElementById("elevSummary").textContent = `📏 Min: ${Math.round(minE)} m · Max: ${Math.round(maxE)} m · +${Math.round(gain)} m`;
-        document.getElementById("elevationBox").classList.add("visible");
+        box?.classList.add("visible");
+        setToggleBtnState("btnElevation", true);
         const canvas = document.getElementById("elevCanvas"), ctx = canvas.getContext("2d"), w = canvas.width, h = canvas.height, pad = 6, span = Math.max(10, maxE - minE);
         ctx.clearRect(0, 0, w, h); ctx.beginPath();
         elevs.forEach((e, i) => { const x = (i / (elevs.length - 1)) * w, y = h - pad - ((e - minE) / span) * (h - pad * 2); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
@@ -2408,22 +2489,27 @@
     document.getElementById("btnNavWeather")?.addEventListener("click", checkWeather);
     document.getElementById("btnRadar")?.addEventListener("click", toggleRainRadar);
     document.getElementById("btnNavRadar")?.addEventListener("click", toggleRainRadar);
-    document.getElementById("btnFindFuel")?.addEventListener("click", findFuelStations);
-    document.getElementById("btnQuickFuel")?.addEventListener("click", findFuelStations);
-    document.getElementById("btnNavFuel")?.addEventListener("click", findFuelStations);
-    document.getElementById("btnFindTips")?.addEventListener("click", findRouteTips);
-    document.getElementById("btnNavTips")?.addEventListener("click", findRouteTips);
-    document.getElementById("btnFindAttractions")?.addEventListener("click", findAttractions);
-    document.getElementById("btnNavAttractions")?.addEventListener("click", findAttractions);
-    document.getElementById("btnFindFoodWater")?.addEventListener("click", findFoodWater);
-    document.getElementById("btnNavFoodWater")?.addEventListener("click", findFoodWater);
-    document.getElementById("btnFindScenic")?.addEventListener("click", findScenicRoutes);
-    document.getElementById("btnFindGravel")?.addEventListener("click", findGravelRoads);
-    document.getElementById("btnFindFords")?.addEventListener("click", findFords);
-    document.getElementById("btnFindMoto")?.addEventListener("click", findMotoPlaces);
-    document.getElementById("btnFindPasses")?.addEventListener("click", findMountainPasses);
+
+    document.getElementById("btnFindFuel")?.addEventListener("click", () => togglePoiLayer("btnFindFuel", findFuelStations, "Benzínky"));
+    document.getElementById("btnQuickFuel")?.addEventListener("click", () => togglePoiLayer("btnFindFuel", findFuelStations, "Benzínky"));
+    document.getElementById("btnNavFuel")?.addEventListener("click", () => togglePoiLayer("btnFindFuel", findFuelStations, "Benzínky"));
+    document.getElementById("btnFindTips")?.addEventListener("click", () => togglePoiLayer("btnFindTips", findRouteTips, "Kempy/Bunkry"));
+    document.getElementById("btnNavTips")?.addEventListener("click", () => togglePoiLayer("btnFindTips", findRouteTips, "Kempy/Bunkry"));
+    document.getElementById("btnFindAttractions")?.addEventListener("click", () => togglePoiLayer("btnFindAttractions", findAttractions, "Atrakce"));
+    document.getElementById("btnNavAttractions")?.addEventListener("click", () => togglePoiLayer("btnFindAttractions", findAttractions, "Atrakce"));
+    document.getElementById("btnFindFoodWater")?.addEventListener("click", () => togglePoiLayer("btnFindFoodWater", findFoodWater, "Obchody/Voda"));
+    document.getElementById("btnNavFoodWater")?.addEventListener("click", () => togglePoiLayer("btnFindFoodWater", findFoodWater, "Obchody/Voda"));
+    document.getElementById("btnFindScenic")?.addEventListener("click", () => togglePoiLayer("btnFindScenic", findScenicRoutes, "Scenic trasy"));
+    document.getElementById("btnFindGravel")?.addEventListener("click", () => togglePoiLayer("btnFindGravel", findGravelRoads, "Šotoliny"));
+    document.getElementById("btnFindFords")?.addEventListener("click", () => togglePoiLayer("btnFindFords", findFords, "Brody"));
+    document.getElementById("btnFindMoto")?.addEventListener("click", () => togglePoiLayer("btnFindMoto", findMotoPlaces, "Moto servis"));
+    document.getElementById("btnFindPasses")?.addEventListener("click", () => togglePoiLayer("btnFindPasses", findMountainPasses, "Průsmyky"));
+
     document.getElementById("btnElevation")?.addEventListener("click", showElevationProfile);
-    document.getElementById("btnCloseElevation")?.addEventListener("click", () => document.getElementById("elevationBox")?.classList.remove("visible"));
+    document.getElementById("btnCloseElevation")?.addEventListener("click", () => {
+      document.getElementById("elevationBox")?.classList.remove("visible");
+      setToggleBtnState("btnElevation", false);
+    });
     document.getElementById("btnSos")?.addEventListener("click", triggerSosAndService);
     document.getElementById("btnNavSos")?.addEventListener("click", triggerSosAndService);
     document.getElementById("btnToggleFuelRange")?.addEventListener("click", () => { drawFuelRangeMarkers(); setMobileTab("map"); });
@@ -2480,8 +2566,27 @@
     });
     document.getElementById("pointsList")?.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-action]"); if (!btn) return;
-      const action = btn.dataset.action, id = btn.dataset.id, pts = getPoints(), idx = pts.findIndex(p => p.id === id);
-      if (idx === -1) return;
+      const action = btn.dataset.action, id = btn.dataset.id, routeId = btn.dataset.routeId;
+      if (action === "open-route" && routeId) {
+        state.activeRouteId = routeId;
+        selectedId = id;
+        clearCustomTwoPointOverlay();
+        resetForm();
+        saveState(false);
+        renderAll(false);
+        const target = getPoints().find(p => p.id === id);
+        if (target) { setMobileTab("map"); map.flyTo({ center: [target.lng, target.lat], zoom: Math.max(map.getZoom(), 12) }); }
+        return;
+      }
+      const pts = getPoints(), idx = pts.findIndex(p => p.id === id);
+      if (idx === -1) {
+        if (action === "focus" && routeId) {
+          const rt = state.routes.find(r => r.id === routeId);
+          const otherPt = rt?.points?.find(p => p.id === id);
+          if (otherPt) { setMobileTab("map"); map.flyTo({ center: [otherPt.lng, otherPt.lat], zoom: Math.max(map.getZoom(), 12) }); }
+        }
+        return;
+      }
       if (action === "focus") { selectedId = id; setMobileTab("map"); map.flyTo({ center: [pts[idx].lng, pts[idx].lat], zoom: Math.max(map.getZoom(), 12) }); renderMarkers(); }
       else if (action === "nav-here") navigateFromMyLocationTo(pts[idx].lat, pts[idx].lng, pts[idx].title);
       else if (action === "share-pt") sharePointToFriend(pts[idx]);
@@ -2555,7 +2660,9 @@
       rt.points = rt.points.map(p => ({ ...p, legStyle: st })); saveState(true); renderList(); updateRouteGeometry();
     });
     document.getElementById("btnPickMap")?.addEventListener("click", (e) => {
+      setMapNavPickMode(null);
       pickFromMapMode = !pickFromMapMode; e.target.classList.toggle("active-mode", pickFromMapMode);
+      e.target.classList.toggle("toggle-on", pickFromMapMode);
       document.getElementById("pickHint")?.classList.toggle("visible", pickFromMapMode);
       if (pickFromMapMode) setMobileTab("map");
     });
@@ -2567,20 +2674,27 @@
       if (!pickFromMapMode) return;
       document.getElementById("coordsInput").value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
       showTempPin(lat, lng, document.getElementById("titleInput").value.trim() || "Vybraný bod");
-      pickFromMapMode = false; document.getElementById("btnPickMap")?.classList.remove("active-mode"); document.getElementById("pickHint")?.classList.remove("visible");
+      pickFromMapMode = false;
+      const pickBtn = document.getElementById("btnPickMap");
+      pickBtn?.classList.remove("active-mode", "toggle-on");
+      document.getElementById("pickHint")?.classList.remove("visible");
       const formDetails = document.getElementById("pointForm")?.closest("details");
       if (formDetails) formDetails.open = true;
       setMobileTab("add");
     });
 
     document.getElementById("btnRoutingMode")?.addEventListener("click", (e) => {
-      useOsrmRouting = !useOsrmRouting; e.target.classList.toggle("active-mode", useOsrmRouting);
-      e.target.textContent = useOsrmRouting ? "🧭 Silnice (OSRM)" : "📏 Čára"; updateRouteGeometry();
+      useOsrmRouting = !useOsrmRouting;
+      e.target.classList.toggle("active-mode", useOsrmRouting);
+      e.target.classList.toggle("toggle-on", !useOsrmRouting);
+      e.target.textContent = useOsrmRouting ? "🧭 Silnice (OSRM)" : "📏 Čára";
+      updateRouteGeometry();
     });
     document.getElementById("btnRecalc")?.addEventListener("click", updateRouteGeometry);
     document.getElementById("btnLayerSwitch")?.addEventListener("click", (e) => {
       currentStyleName = currentStyleName === "liberty" ? "bright" : "liberty";
       e.target.textContent = currentStyleName === "liberty" ? "🗺️ Liberty" : "🗺️ Bright";
+      e.target.classList.toggle("toggle-on", currentStyleName === "bright");
       map.setStyle(MAP_STYLES[currentStyleName]);
     });
 
