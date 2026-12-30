@@ -854,6 +854,66 @@
       if (hint) hint.textContent = `BRouter profil: ${getBrouterProfileByRatio(gravelRatioPct).label}`;
     }
 
+    function splitBRouterBySurface(feat) {
+      const coordsRaw = feat?.geometry?.coordinates || [];
+      const messages = feat?.properties?.messages;
+      if (!Array.isArray(messages) || messages.length < 2 || coordsRaw.length < 2) return null;
+
+      const header = messages[0];
+      const lonIdx = header.indexOf("Longitude");
+      const latIdx = header.indexOf("Latitude");
+      const tagsIdx = header.indexOf("WayTags");
+      if (lonIdx === -1 || latIdx === -1 || tagsIdx === -1) return null;
+
+      const gravelRegex = /surface=(gravel|fine_gravel|compacted|unpaved|dirt|earth|grass|mud|sand|ground|pebblestone)|tracktype=grade[2345]/i;
+      const pavedRegex = /surface=(asphalt|paved|concrete|paving_stones|cobblestone|sett|metal)|tracktype=grade1/i;
+
+      const segments = [];
+      let startIdx = 0;
+
+      for (let i = 1; i < messages.length; i++) {
+        const row = messages[i];
+        const tags = String(row[tagsIdx] || "");
+        const lon = Number(row[lonIdx]) / 1e6;
+        const lat = Number(row[latIdx]) / 1e6;
+
+        let endIdx = startIdx;
+        let bestDist = Infinity;
+        for (let j = startIdx; j < coordsRaw.length; j++) {
+          const d = Math.abs(coordsRaw[j][0] - lon) + Math.abs(coordsRaw[j][1] - lat);
+          if (d < bestDist) {
+            bestDist = d;
+            endIdx = j;
+          }
+          if (d < 0.0002 && j > startIdx) break;
+        }
+
+        let color = "#64748b"; // šedá = neznámý povrch v OSM
+        if (gravelRegex.test(tags)) color = "#b45309"; // hnědá = skutečná šotolina / nezpevněno
+        else if (pavedRegex.test(tags)) color = "#2563eb"; // modrá = zpevněný asfalt
+
+        if (endIdx > startIdx) {
+          const sliceCoords = coordsRaw.slice(startIdx, endIdx + 1);
+          const prev = segments[segments.length - 1];
+          if (prev && prev.color === color) {
+            prev.coordinates.push(...sliceCoords.slice(1));
+          } else {
+            segments.push({ color, coordinates: sliceCoords });
+          }
+          startIdx = endIdx;
+        }
+      }
+
+      if (startIdx < coordsRaw.length - 1) {
+        const rest = coordsRaw.slice(startIdx);
+        const prev = segments[segments.length - 1];
+        if (prev) prev.coordinates.push(...rest.slice(1));
+        else segments.push({ color: "#64748b", coordinates: rest });
+      }
+
+      return segments.length ? segments : null;
+    }
+
     async function queryBrouterWithFallback(a, b, pct) {
       const { profile } = getBrouterProfileByRatio(pct);
       const url = `https://brouter.de/brouter?lonlats=${a.lng},${a.lat}|${b.lng},${b.lat}&profile=${encodeURIComponent(profile)}&alternativeidx=0&format=geojson`;
@@ -867,10 +927,12 @@
         const props = feat.properties || {};
         const distM = Number(props["track-length"]) || 0;
         const totalTimeS = Number(props["total-time"]) || Math.round((distM / 1000) / 48 * 3600);
+        const surfaceSegments = splitBRouterBySurface(feat);
         return {
           km: distM / 1000,
           durationSec: totalTimeS,
           coords: coordsRaw.map(([lng, lat]) => [lat, lng]),
+          surfaceSegments,
           steps: [],
           dashed: false
         };
@@ -1434,10 +1496,17 @@
     }
     function renderCustomTwoPointOverlay() {
       if (!customTwoPointResult) return setGeoJson("custom-seg-src", emptyFC());
-      setGeoJson("custom-seg-src", {
-        type: "FeatureCollection",
-        features: [{ type: "Feature", properties: { color: customTwoPointResult.color || "#0284c7" }, geometry: { type: "LineString", coordinates: customTwoPointResult.coords.map(([lat, lng]) => [lng, lat]) } }]
-      });
+      let features = [];
+      if (Array.isArray(customTwoPointResult.surfaceSegments) && customTwoPointResult.surfaceSegments.length) {
+        features = customTwoPointResult.surfaceSegments.map(seg => ({
+          type: "Feature",
+          properties: { color: seg.color },
+          geometry: { type: "LineString", coordinates: seg.coordinates }
+        }));
+      } else {
+        features = [{ type: "Feature", properties: { color: customTwoPointResult.color || "#0284c7" }, geometry: { type: "LineString", coordinates: customTwoPointResult.coords.map(([lat, lng]) => [lng, lat]) } }];
+      }
+      setGeoJson("custom-seg-src", { type: "FeatureCollection", features });
       const box = document.getElementById("twoPointResult");
       const durStr = typeof customTwoPointResult.durationSec === "number" ? ` · ~${formatDuration(customTwoPointResult.durationSec)}` : "";
       box.textContent = `${customTwoPointResult.fromTitle} → ${customTwoPointResult.toTitle}: ${customTwoPointResult.km.toFixed(1)} km${durStr}`;
@@ -1515,7 +1584,16 @@
       const pts = getPoints(), solid = [], dashed = [];
       for (let i = 0; i < pts.length - 1; i++) {
         const m = legMetrics[i];
-        if (m?.coords?.length >= 2) {
+        if (!m) continue;
+        if (!m.dashed && Array.isArray(m.surfaceSegments) && m.surfaceSegments.length) {
+          m.surfaceSegments.forEach(seg => {
+            solid.push({
+              type: "Feature",
+              properties: { color: seg.color, width: 5 },
+              geometry: { type: "LineString", coordinates: seg.coordinates }
+            });
+          });
+        } else if (m?.coords?.length >= 2) {
           const feat = { type: "Feature", properties: { color: m.color || "#d97706", width: m.dashed ? 3.5 : 5 }, geometry: { type: "LineString", coordinates: m.coords.map(([lat, lng]) => [lng, lat]) } };
           if (m.dashed) dashed.push(feat); else solid.push(feat);
         }
