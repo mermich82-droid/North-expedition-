@@ -869,7 +869,6 @@
         return null;
       }
 
-      // 1. Přesná detekce povrchu (zpevněný asfalt má vždy přednost!)
       const pavedRegex = /\bsurface=(asphalt|paved|concrete|paving_stones|cobblestone|sett|metal)\b|\btracktype=grade1\b/i;
       const gravelRegex = /\bsurface=(gravel|fine_gravel|compacted|unpaved|dirt|earth|grass|mud|sand|ground|pebblestone)\b|\btracktype=grade[2345]\b/i;
 
@@ -883,7 +882,6 @@
         const lon = Number(row[lonIdx]) / 1e6;
         const lat = Number(row[latIdx]) / 1e6;
 
-        // Najdi nejbližší bod v trase od aktuální pozice (nikdy se nevrací zpět)
         let endIdx = startIdx;
         let bestDist = Infinity;
         for (let j = startIdx; j < coordsRaw.length; j++) {
@@ -895,7 +893,6 @@
           if (d < 0.00015 && j > startIdx) break;
         }
 
-        // Vyhodnocení barvy: Asfalt -> Modrá, Šotolina -> Hnědá, Neznámé -> Šedá
         let color = "#64748b";
         let kind = "unknown";
         if (pavedRegex.test(tags)) {
@@ -907,7 +904,7 @@
         }
 
         if (endIdx > startIdx) {
-          const sliceCoords = coordsRaw.slice(startIdx, endIdx + 1);
+          const sliceCoords = coordsRaw.slice(startIdx, endIdx + 1).map(c => [Number(c[0]), Number(c[1])]);
           stats[kind] += sliceCoords.length;
 
           const prev = segments[segments.length - 1];
@@ -920,15 +917,13 @@
         }
       }
 
-      // Zbytek trasy, pokud nějaký zůstal
       if (startIdx < coordsRaw.length - 1) {
-        const rest = coordsRaw.slice(startIdx);
+        const rest = coordsRaw.slice(startIdx).map(c => [Number(c[0]), Number(c[1])]);
         const prev = segments[segments.length - 1];
         if (prev) prev.coordinates.push(...rest.slice(1));
         else segments.push({ color: "#64748b", coordinates: rest });
       }
 
-      // Debug hláška do stavového řádku, ať hned vidíš, že BRouter data vrací
       const total = stats.paved + stats.gravel + stats.unknown || 1;
       const pPct = Math.round((stats.paved / total) * 100);
       const gPct = Math.round((stats.gravel / total) * 100);
@@ -957,7 +952,7 @@
         return {
           km: distM / 1000,
           durationSec: totalTimeS,
-          coords: coordsRaw.map(([lng, lat]) => [lat, lng]),
+          coords: coordsRaw.map(([lng, lat]) => [Number(lat), Number(lng)]),
           surfaceSegments,
           steps: [],
           dashed: false
@@ -1157,6 +1152,7 @@
     function ensureGeoJsonLayers() {
       const layersDef = [
         { id: "routes-src", layer: "routes-layer", type: "line", paint: { "line-color": ["get", "color"], "line-width": ["get", "width"], "line-opacity": 0.92 } },
+        { id: "routes-src", layer: "routes-hit-layer", type: "line", paint: { "line-color": "#000000", "line-width": 18, "line-opacity": 0 } },
         { id: "routes-dash-src", layer: "routes-dash-layer", type: "line", paint: { "line-color": ["get", "color"], "line-width": 3.5, "line-dasharray": [2, 2], "line-opacity": 0.95 } },
         { id: "custom-seg-src", layer: "custom-seg-layer", type: "line", paint: { "line-color": ["get", "color"], "line-width": 5, "line-opacity": 0.95 } },
         { id: "direct-nav-src", layer: "direct-nav-layer", type: "line", paint: { "line-color": "#16a34a", "line-width": 6, "line-opacity": 0.95 } },
@@ -1194,7 +1190,7 @@
       map.on("mouseleave", "tips-lines-layer", () => { map.getCanvas().style.cursor = ""; });
 
       // Kliknutí kamkoliv na čáru trasy -> otevření přesného místa na Mapách Google
-      ["routes-layer", "routes-dash-layer", "custom-seg-layer"].forEach(layerId => {
+      ["routes-hit-layer", "routes-layer", "routes-dash-layer", "custom-seg-layer"].forEach(layerId => {
         map.on("click", layerId, (e) => {
           const { lat, lng } = e.lngLat;
           const color = e.features?.[0]?.properties?.color || "";
@@ -1559,11 +1555,11 @@
       if (Array.isArray(customTwoPointResult.surfaceSegments) && customTwoPointResult.surfaceSegments.length) {
         features = customTwoPointResult.surfaceSegments.map(seg => ({
           type: "Feature",
-          properties: { color: seg.color },
-          geometry: { type: "LineString", coordinates: seg.coordinates }
+          properties: { color: seg.color || "#2563eb" },
+          geometry: { type: "LineString", coordinates: (seg.coordinates || []).map(c => [Number(c[0]), Number(c[1])]) }
         }));
       } else {
-        features = [{ type: "Feature", properties: { color: customTwoPointResult.color || "#0284c7" }, geometry: { type: "LineString", coordinates: customTwoPointResult.coords.map(([lat, lng]) => [lng, lat]) } }];
+        features = [{ type: "Feature", properties: { color: customTwoPointResult.color || "#0284c7" }, geometry: { type: "LineString", coordinates: customTwoPointResult.coords.map(([lat, lng]) => [Number(lng), Number(lat)]) } }];
       }
       setGeoJson("custom-seg-src", { type: "FeatureCollection", features });
       const box = document.getElementById("twoPointResult");
@@ -1646,14 +1642,17 @@
         if (!m) continue;
         if (!m.dashed && Array.isArray(m.surfaceSegments) && m.surfaceSegments.length) {
           m.surfaceSegments.forEach(seg => {
-            solid.push({
-              type: "Feature",
-              properties: { color: seg.color, width: 5 },
-              geometry: { type: "LineString", coordinates: seg.coordinates }
-            });
+            const cleanCoords = (seg.coordinates || []).map(c => [Number(c[0]), Number(c[1])]);
+            if (cleanCoords.length >= 2) {
+              solid.push({
+                type: "Feature",
+                properties: { color: seg.color || "#2563eb", width: 5 },
+                geometry: { type: "LineString", coordinates: cleanCoords }
+              });
+            }
           });
         } else if (m?.coords?.length >= 2) {
-          const feat = { type: "Feature", properties: { color: m.color || "#d97706", width: m.dashed ? 3.5 : 5 }, geometry: { type: "LineString", coordinates: m.coords.map(([lat, lng]) => [lng, lat]) } };
+          const feat = { type: "Feature", properties: { color: m.color || "#d97706", width: m.dashed ? 3.5 : 5 }, geometry: { type: "LineString", coordinates: m.coords.map(([lat, lng]) => [Number(lng), Number(lat)]) } };
           if (m.dashed) dashed.push(feat); else solid.push(feat);
         }
       }
