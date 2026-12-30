@@ -172,19 +172,38 @@
     }
     .cat-drawer.open { display: block; }
     .cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-    .cat-grid button { justify-content: flex-start; padding: 7px 9px; font-size: 12px; }
+    .cat-grid button { justify-content: space-between; padding: 7px 9px; font-size: 12px; }
 
-    /* ON / OFF přepínací stav pro položky pod Silnice a Tipy */
+    .sw-btn {
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: space-between !important;
+      gap: 6px;
+    }
+    .sw-pill {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.12);
+      color: var(--text);
+      flex-shrink: 0;
+    }
     button.toggle-on {
       background: #0f172a !important;
       color: #fff !important;
-      border-color: #38bdf8 !important;
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+      border-color: #22c55e !important;
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.35);
+    }
+    button.toggle-on .sw-pill {
+      background: #22c55e;
+      color: #052e16;
     }
     body.dark-mode button.toggle-on {
       background: #0284c7 !important;
       color: #fff !important;
-      border-color: #7dd3fc !important;
+      border-color: #4ade80 !important;
     }
 
     details.box { border-bottom: 1px solid var(--border); background: var(--panel); flex-shrink: 0; }
@@ -505,15 +524,15 @@
 
     <div id="drawerRoads" class="cat-drawer m-pane m-menu">
       <div class="cat-grid">
-        <button id="btnPickMap" class="small">📍 Kliknout bod</button>
-        <button id="btnRoutingMode" class="small active-mode">🧭 Silnice (OSRM)</button>
+        <button id="btnPickMap" class="small sw-btn"><span>📍 Kliknout bod</span><span class="sw-pill">OFF</span></button>
+        <button id="btnRoutingMode" class="small sw-btn toggle-on"><span>🧭 Silnice (OSRM)</span><span class="sw-pill">ON</span></button>
         <button id="btnRecalc" class="small">🔄 Přepočítat</button>
-        <button id="btnLayerSwitch" class="small active-mode">🗺️ Liberty</button>
-        <button id="btnFindScenic" class="small" style="background:#e0f2fe; border-color:#0ea5e9; color:#0c4a6e;">🛣️ Scenic</button>
-        <button id="btnFindGravel" class="small" style="background:#ffedd5; border-color:#c2410c; color:#7c2d12;">🪨 Šotoliny</button>
-        <button id="btnFindFords" class="small" style="background:#e0f2fe; border-color:#0284c7; color:#0c4a6e;">🌊 Brody</button>
-        <button id="btnFindPasses" class="small" style="background:#f1f5f9; border-color:#475569; color:#0f172a;">🏔️ Průsmyky</button>
-        <button id="btnElevation" class="small" style="background:#ede9fe; border-color:#7c3aed; color:#4c1d95;">📏 Výškový profil</button>
+        <button id="btnLayerSwitch" class="small sw-btn"><span>🗺️ Liberty</span><span class="sw-pill">OFF</span></button>
+        <button id="btnFindScenic" class="small sw-btn" style="background:#e0f2fe; border-color:#0ea5e9; color:#0c4a6e;"><span>🛣️ Scenic</span><span class="sw-pill">OFF</span></button>
+        <button id="btnFindGravel" class="small sw-btn" style="background:#ffedd5; border-color:#c2410c; color:#7c2d12;"><span>🪨 Šotoliny</span><span class="sw-pill">OFF</span></button>
+        <button id="btnFindFords" class="small sw-btn" style="background:#e0f2fe; border-color:#0284c7; color:#0c4a6e;"><span>🌊 Brody</span><span class="sw-pill">OFF</span></button>
+        <button id="btnFindPasses" class="small sw-btn" style="background:#f1f5f9; border-color:#475569; color:#0f172a;"><span>🏔️ Průsmyky</span><span class="sw-pill">OFF</span></button>
+        <button id="btnElevation" class="small sw-btn" style="background:#ede9fe; border-color:#7c3aed; color:#4c1d95; grid-column: span 2;"><span>📏 Výškový profil</span><span class="sw-pill">OFF</span></button>
       </div>
       <div class="btn-row" style="align-items:center; margin-top:8px;">
         <label for="defaultLegStyleSelect" style="font-size:12px;"><strong>Styl úseků:</strong></label>
@@ -537,21 +556,21 @@
       <div class="fuel-range-row">
         <label for="fuelRangeInput"><strong>⛽ Dojezd (km):</strong></label>
         <input type="number" id="fuelRangeInput" min="50" max="1200" step="10" value="300" />
-        <button type="button" id="btnToggleFuelRange" class="small">Označit</button>
+        <button type="button" id="btnToggleFuelRange" class="small sw-btn"><span>Označit</span><span class="sw-pill">OFF</span></button>
         <button type="button" id="btnClearFuelRange" class="small" style="display:none;">Skrýt</button>
       </div>
     </div>
 
     <div id="drawerTips" class="cat-drawer m-pane m-menu">
       <div class="cat-grid">
-        <button id="btnFindFuel" class="small" style="background:#fef3c7; border-color:#f59e0b; color:#92400e;">⛽ Benzínky</button>
-        <button id="btnFindTips" class="small" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">📍 Kempy/Bunkry</button>
-        <button id="btnFindAttractions" class="small" style="background:#f3e8ff; border-color:#9333ea; color:#581c87;">📸 Atrakce</button>
-        <button id="btnFindFoodWater" class="small" style="background:#ecfeff; border-color:#0891b2; color:#155e75;">🏪 Obchody/Voda</button>
-        <button id="btnFindMoto" class="small" style="background:#fef3c7; border-color:#d97706; color:#92400e;">🏍️ Moto servis</button>
-        <button id="btnWeather" class="small" style="background:#e0f2fe; border-color:#0284c7; color:#0369a1;">🌤️ Počasí</button>
-        <button id="btnRadar" class="small" style="background:#dbeafe; border-color:#2563eb; color:#1e3a8a;">🌧️ Radar</button>
-        <button id="btnSos" class="small danger">🆘 SOS / Poloha</button>
+        <button id="btnFindFuel" class="small sw-btn" style="background:#fef3c7; border-color:#f59e0b; color:#92400e;"><span>⛽ Benzínky</span><span class="sw-pill">OFF</span></button>
+        <button id="btnFindTips" class="small sw-btn" style="background:#dcfce7; border-color:#16a34a; color:#14532d;"><span>📍 Kempy/Bunkry</span><span class="sw-pill">OFF</span></button>
+        <button id="btnFindAttractions" class="small sw-btn" style="background:#f3e8ff; border-color:#9333ea; color:#581c87;"><span>📸 Atrakce</span><span class="sw-pill">OFF</span></button>
+        <button id="btnFindFoodWater" class="small sw-btn" style="background:#ecfeff; border-color:#0891b2; color:#155e75;"><span>🏪 Obchody/Voda</span><span class="sw-pill">OFF</span></button>
+        <button id="btnFindMoto" class="small sw-btn" style="background:#fef3c7; border-color:#d97706; color:#92400e;"><span>🏍️ Moto servis</span><span class="sw-pill">OFF</span></button>
+        <button id="btnWeather" class="small sw-btn" style="background:#e0f2fe; border-color:#0284c7; color:#0369a1;"><span>🌤️ Počasí</span><span class="sw-pill">OFF</span></button>
+        <button id="btnRadar" class="small sw-btn" style="background:#dbeafe; border-color:#2563eb; color:#1e3a8a;"><span>🌧️ Radar</span><span class="sw-pill">OFF</span></button>
+        <button id="btnSos" class="small sw-btn danger"><span>🆘 SOS / Poloha</span><span class="sw-pill">OFF</span></button>
       </div>
     </div>
 
@@ -1183,13 +1202,16 @@
     let routeMarkers = [], fuelRangeMarkers = [], poiMarkers = [], activePopup = null;
     let customTwoPointResult = null, radarLayerId = "radar-layer", radarTimer = null, radarActive = false;
 
-    // Aktivní přepínače (ON/OFF) pro položky v menu pod Silnice a Tipy
     const activeToggles = new Set();
     function setToggleBtnState(btnId, isOn) {
       const btn = document.getElementById(btnId);
       if (isOn) activeToggles.add(btnId);
       else activeToggles.delete(btnId);
-      if (btn) btn.classList.toggle("toggle-on", isOn);
+      if (btn) {
+        btn.classList.toggle("toggle-on", isOn);
+        const pill = btn.querySelector(".sw-pill");
+        if (pill) pill.textContent = isOn ? "ON" : "OFF";
+      }
     }
     function clearPoiToggleStates() {
       ["btnFindScenic", "btnFindGravel", "btnFindFords", "btnFindPasses", "btnFindFuel", "btnFindTips", "btnFindAttractions", "btnFindFoodWater", "btnFindMoto"].forEach(id => setToggleBtnState(id, false));
@@ -1716,7 +1738,8 @@
       for (let i = 0; i < pts.length - 1; i++) {
         const m = legMetrics[i];
         if (!m) continue;
-        if (!m.dashed && Array.isArray(m.surfaceSegments) && m.surfaceSegments.length) {
+        const hasSurfaceSegments = !m.dashed && Array.isArray(m.surfaceSegments) && m.surfaceSegments.length > 0;
+        if (hasSurfaceSegments) {
           m.surfaceSegments.forEach(seg => {
             const cleanCoords = (seg.coordinates || []).map(c => [Number(c[0]), Number(c[1])]);
             if (cleanCoords.length >= 2) {
@@ -1727,7 +1750,7 @@
               });
             }
           });
-        } else if (m?.coords?.length >= 2) {
+        } else if (Array.isArray(m.coords) && m.coords.length >= 2) {
           const feat = { type: "Feature", properties: { color: m.color || "#d97706", width: m.dashed ? 3.5 : 5 }, geometry: { type: "LineString", coordinates: m.coords.map(([lat, lng]) => [Number(lng), Number(lat)]) } };
           if (m.dashed) dashed.push(feat); else solid.push(feat);
         }
@@ -1740,10 +1763,12 @@
     function clearFuelRangeMarkers() {
       fuelRangeMarkers.forEach(m => m.remove()); fuelRangeMarkers = [];
       fuelRangeActive = false;
+      setToggleBtnState("btnToggleFuelRange", false);
       const clr = document.getElementById("btnClearFuelRange"); if (clr) clr.style.display = "none";
     }
     function drawFuelRangeMarkers() {
-      clearFuelRangeMarkers();
+      const prevActive = fuelRangeActive;
+      fuelRangeMarkers.forEach(m => m.remove()); fuelRangeMarkers = [];
       const rangeKm = Number(document.getElementById("fuelRangeInput")?.value) || 300, pts = getPoints();
       let distAcc = 0, nextTankKm = rangeKm, count = 0;
       for (let i = 0; i < pts.length - 1; i++) {
@@ -1768,8 +1793,9 @@
         }
       }
       fuelRangeActive = true;
+      setToggleBtnState("btnToggleFuelRange", true);
       const clr = document.getElementById("btnClearFuelRange"); if (clr) clr.style.display = "inline-flex";
-      setStatus(`⛽ Označeno ${count} míst tankování.`);
+      if (!prevActive) setStatus(`⛽ Označeno ${count} míst tankování.`);
     }
 
     function clearPoiLayer() {
@@ -1778,17 +1804,16 @@
       setGeoJson("tips-lines-src", emptyFC());
     }
 
-    // Přepínání ON/OFF pro vrstvy z Overpassu (Silnice & Tipy)
     async function togglePoiLayer(btnId, loaderFn, label) {
       if (activeToggles.has(btnId)) {
         clearPoiLayer();
         setToggleBtnState(btnId, false);
-        setStatus(`Vypnuto: ${label}`);
+        setStatus(`OFF: ${label}`);
         return;
       }
       clearPoiToggleStates();
       setToggleBtnState(btnId, true);
-      setStatus(`⏳ Načítám: ${label}...`);
+      setStatus(`⏳ Načítám (ON): ${label}...`);
       const ok = await loaderFn();
       if (ok === false) {
         setToggleBtnState(btnId, false);
@@ -1903,7 +1928,8 @@
         properties: { name: el.tags?.name || "Scenic trasa", color: "#e11d48", kind: "scenic" },
         geometry: { type: "LineString", coordinates: el.geometry.map(pt => [pt.lon, pt.lat]) }
       }));
-      setGeoJson("tips-lines-src", { type: "FeatureCollection", features: feats });
+      const fc = { type: "FeatureCollection", features: feats };
+      setGeoJson("tips-lines-bg-src", fc); setGeoJson("tips-lines-src", fc);
       setStatus(`🛣️ Zobrazeno scenic úseků: ${feats.length}`);
       return true;
     }
@@ -1951,8 +1977,8 @@
         if (radarTimer) clearInterval(radarTimer); radarTimer = null;
         if (map.getLayer(radarLayerId)) map.removeLayer(radarLayerId);
         if (map.getSource("radar-src")) map.removeSource("radar-src");
-        radarActive = false; btn?.classList.remove("active-mode", "toggle-on"); navBtn?.classList.remove("active-mode");
-        setStatus("🌧️ Radar vypnut.");
+        radarActive = false; btn?.classList.remove("active-mode"); setToggleBtnState("btnRadar", false); navBtn?.classList.remove("active-mode");
+        setStatus("🌧️ Radar vypnut (OFF).");
         return;
       }
       setMobileTab("map");
@@ -1960,7 +1986,7 @@
         const data = await (await fetch("https://api.rainviewer.com/public/weather-maps.json")).json();
         const frames = [...(data?.radar?.past || []).slice(-4), ...(data?.radar?.nowcast || [])];
         if (!frames.length) return;
-        radarActive = true; btn?.classList.add("active-mode", "toggle-on"); navBtn?.classList.add("active-mode");
+        radarActive = true; btn?.classList.add("active-mode"); setToggleBtnState("btnRadar", true); navBtn?.classList.add("active-mode");
         let idx = 0;
         const showFrame = () => {
           const url = `${data.host}${frames[idx].path}/256/{z}/{x}/{y}/2/1_1.png`;
@@ -1971,7 +1997,7 @@
           idx = (idx + 1) % frames.length;
         };
         showFrame(); radarTimer = setInterval(showFrame, 1200);
-        setStatus("🌧️ Radar zapnut.");
+        setStatus("🌧️ Radar zapnut (ON).");
       } catch {}
     }
 
@@ -2512,7 +2538,10 @@
     });
     document.getElementById("btnSos")?.addEventListener("click", triggerSosAndService);
     document.getElementById("btnNavSos")?.addEventListener("click", triggerSosAndService);
-    document.getElementById("btnToggleFuelRange")?.addEventListener("click", () => { drawFuelRangeMarkers(); setMobileTab("map"); });
+    document.getElementById("btnToggleFuelRange")?.addEventListener("click", () => {
+      if (fuelRangeActive) { clearFuelRangeMarkers(); setStatus("⛽ Dojezd vypnut (OFF)."); return; }
+      drawFuelRangeMarkers(); setMobileTab("map");
+    });
     document.getElementById("btnClearFuelRange")?.addEventListener("click", clearFuelRangeMarkers);
     document.getElementById("btnToggleVoice")?.addEventListener("click", (e) => { navVoiceEnabled = !navVoiceEnabled; e.target.textContent = navVoiceEnabled ? "🔊" : "🔇"; });
     document.getElementById("btnSyncCloud")?.addEventListener("click", async () => { await pullStateFromCloud(false); setMobileTab("list"); });
@@ -2661,8 +2690,10 @@
     });
     document.getElementById("btnPickMap")?.addEventListener("click", (e) => {
       setMapNavPickMode(null);
-      pickFromMapMode = !pickFromMapMode; e.target.classList.toggle("active-mode", pickFromMapMode);
-      e.target.classList.toggle("toggle-on", pickFromMapMode);
+      pickFromMapMode = !pickFromMapMode;
+      const btn = e.currentTarget;
+      btn.classList.toggle("active-mode", pickFromMapMode);
+      setToggleBtnState("btnPickMap", pickFromMapMode);
       document.getElementById("pickHint")?.classList.toggle("visible", pickFromMapMode);
       if (pickFromMapMode) setMobileTab("map");
     });
@@ -2676,7 +2707,8 @@
       showTempPin(lat, lng, document.getElementById("titleInput").value.trim() || "Vybraný bod");
       pickFromMapMode = false;
       const pickBtn = document.getElementById("btnPickMap");
-      pickBtn?.classList.remove("active-mode", "toggle-on");
+      pickBtn?.classList.remove("active-mode");
+      setToggleBtnState("btnPickMap", false);
       document.getElementById("pickHint")?.classList.remove("visible");
       const formDetails = document.getElementById("pointForm")?.closest("details");
       if (formDetails) formDetails.open = true;
@@ -2685,16 +2717,21 @@
 
     document.getElementById("btnRoutingMode")?.addEventListener("click", (e) => {
       useOsrmRouting = !useOsrmRouting;
-      e.target.classList.toggle("active-mode", useOsrmRouting);
-      e.target.classList.toggle("toggle-on", !useOsrmRouting);
-      e.target.textContent = useOsrmRouting ? "🧭 Silnice (OSRM)" : "📏 Čára";
+      const btn = e.currentTarget;
+      btn.classList.toggle("active-mode", useOsrmRouting);
+      setToggleBtnState("btnRoutingMode", useOsrmRouting);
+      const lbl = btn.querySelector("span:first-child");
+      if (lbl) lbl.textContent = useOsrmRouting ? "🧭 Silnice (OSRM)" : "📏 Čára";
       updateRouteGeometry();
     });
     document.getElementById("btnRecalc")?.addEventListener("click", updateRouteGeometry);
     document.getElementById("btnLayerSwitch")?.addEventListener("click", (e) => {
       currentStyleName = currentStyleName === "liberty" ? "bright" : "liberty";
-      e.target.textContent = currentStyleName === "liberty" ? "🗺️ Liberty" : "🗺️ Bright";
-      e.target.classList.toggle("toggle-on", currentStyleName === "bright");
+      const btn = e.currentTarget;
+      const isBright = currentStyleName === "bright";
+      const lbl = btn.querySelector("span:first-child");
+      if (lbl) lbl.textContent = isBright ? "🗺️ Bright" : "🗺️ Liberty";
+      setToggleBtnState("btnLayerSwitch", isBright);
       map.setStyle(MAP_STYLES[currentStyleName]);
     });
 
