@@ -2136,19 +2136,19 @@
       const pts = getPoints(), seq = ++routeRequestSeq;
       updateCountStats(); legMetrics = {}; allNavSteps = [];
       if (pts.length < 2) { drawAllLegs(); renderList(); updateDaysStrip(); document.getElementById("routeStats").textContent = "–"; return; }
-      const results = [];
+      let totalKm = 0, totalSec = 0, anySec = false;
       for (let i = 0; i < pts.length - 1; i++) {
+        setStatus(`⏳ Počítám úsek ${i + 1} / ${pts.length - 1}...`);
         const r = await computeSingleLeg(pts[i], pts[i + 1], pts[i].legStyle || "no_motorway");
         if (seq !== routeRequestSeq) return;
-        results.push(r);
+        legMetrics[i] = r;
+        if (Array.isArray(r.steps)) allNavSteps.push(...r.steps);
+        totalKm += r.km || 0;
+        if (typeof r.durationSec === "number") { totalSec += r.durationSec; anySec = true; }
+        drawAllLegs(); // vykreslí čáru okamžitě po každém úseku
+        document.getElementById("routeStats").textContent = `${totalKm.toFixed(1)} km${anySec ? ` · ~${formatDuration(totalSec)}` : ""}`;
       }
-      let totalKm = 0, totalSec = 0, anySec = false;
-      results.forEach((res, idx) => {
-        legMetrics[idx] = res; if (Array.isArray(res.steps)) allNavSteps.push(...res.steps);
-        totalKm += res.km || 0; if (typeof res.durationSec === "number") { totalSec += res.durationSec; anySec = true; }
-      });
-      drawAllLegs(); renderList(); updateDaysStrip();
-      document.getElementById("routeStats").textContent = `${totalKm.toFixed(1)} km${anySec ? ` · ~${formatDuration(totalSec)}` : ""}`;
+      renderList(); updateDaysStrip();
       setStatus(`${getActiveRoute().name}: spočítáno.`);
     }
 
