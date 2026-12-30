@@ -857,19 +857,25 @@
     function splitBRouterBySurface(feat) {
       const coordsRaw = feat?.geometry?.coordinates || [];
       const messages = feat?.properties?.messages;
-      if (!Array.isArray(messages) || messages.length < 2 || coordsRaw.length < 2) return null;
+      if (!Array.isArray(messages) || messages.length < 2 || coordsRaw.length < 2) {
+        return null;
+      }
 
       const header = messages[0];
       const lonIdx = header.indexOf("Longitude");
       const latIdx = header.indexOf("Latitude");
       const tagsIdx = header.indexOf("WayTags");
-      if (lonIdx === -1 || latIdx === -1 || tagsIdx === -1) return null;
+      if (lonIdx === -1 || latIdx === -1 || tagsIdx === -1) {
+        return null;
+      }
 
-      const gravelRegex = /surface=(gravel|fine_gravel|compacted|unpaved|dirt|earth|grass|mud|sand|ground|pebblestone)|tracktype=grade[2345]/i;
-      const pavedRegex = /surface=(asphalt|paved|concrete|paving_stones|cobblestone|sett|metal)|tracktype=grade1/i;
+      // 1. Přesná detekce povrchu (zpevněný asfalt má vždy přednost!)
+      const pavedRegex = /\bsurface=(asphalt|paved|concrete|paving_stones|cobblestone|sett|metal)\b|\btracktype=grade1\b/i;
+      const gravelRegex = /\bsurface=(gravel|fine_gravel|compacted|unpaved|dirt|earth|grass|mud|sand|ground|pebblestone)\b|\btracktype=grade[2345]\b/i;
 
       const segments = [];
       let startIdx = 0;
+      let stats = { paved: 0, gravel: 0, unknown: 0 };
 
       for (let i = 1; i < messages.length; i++) {
         const row = messages[i];
@@ -877,6 +883,7 @@
         const lon = Number(row[lonIdx]) / 1e6;
         const lat = Number(row[latIdx]) / 1e6;
 
+        // Najdi nejbližší bod v trase od aktuální pozice (nikdy se nevrací zpět)
         let endIdx = startIdx;
         let bestDist = Infinity;
         for (let j = startIdx; j < coordsRaw.length; j++) {
@@ -885,15 +892,24 @@
             bestDist = d;
             endIdx = j;
           }
-          if (d < 0.0002 && j > startIdx) break;
+          if (d < 0.00015 && j > startIdx) break;
         }
 
-        let color = "#64748b"; // šedá = neznámý povrch v OSM
-        if (gravelRegex.test(tags)) color = "#b45309"; // hnědá = skutečná šotolina / nezpevněno
-        else if (pavedRegex.test(tags)) color = "#2563eb"; // modrá = zpevněný asfalt
+        // Vyhodnocení barvy: Asfalt -> Modrá, Šotolina -> Hnědá, Neznámé -> Šedá
+        let color = "#64748b";
+        let kind = "unknown";
+        if (pavedRegex.test(tags)) {
+          color = "#2563eb";
+          kind = "paved";
+        } else if (gravelRegex.test(tags)) {
+          color = "#b45309";
+          kind = "gravel";
+        }
 
         if (endIdx > startIdx) {
           const sliceCoords = coordsRaw.slice(startIdx, endIdx + 1);
+          stats[kind] += sliceCoords.length;
+
           const prev = segments[segments.length - 1];
           if (prev && prev.color === color) {
             prev.coordinates.push(...sliceCoords.slice(1));
@@ -904,11 +920,21 @@
         }
       }
 
+      // Zbytek trasy, pokud nějaký zůstal
       if (startIdx < coordsRaw.length - 1) {
         const rest = coordsRaw.slice(startIdx);
         const prev = segments[segments.length - 1];
         if (prev) prev.coordinates.push(...rest.slice(1));
         else segments.push({ color: "#64748b", coordinates: rest });
+      }
+
+      // Debug hláška do stavového řádku, ať hned vidíš, že BRouter data vrací
+      const total = stats.paved + stats.gravel + stats.unknown || 1;
+      const pPct = Math.round((stats.paved / total) * 100);
+      const gPct = Math.round((stats.gravel / total) * 100);
+      const uPct = 100 - pPct - gPct;
+      if (typeof setStatus === "function") {
+        setStatus(`BRouter povrch: 🔵 asfalt ${pPct}% · 🟤 šotolina ${gPct}% · ⚫ neznámé ${uPct}%`);
       }
 
       return segments.length ? segments : null;
@@ -1166,6 +1192,39 @@
       });
       map.on("mouseenter", "tips-lines-layer", () => { map.getCanvas().style.cursor = "pointer"; });
       map.on("mouseleave", "tips-lines-layer", () => { map.getCanvas().style.cursor = ""; });
+
+      // Kliknutí kamkoliv na čáru trasy -> otevření přesného místa na Mapách Google
+      ["routes-layer", "routes-dash-layer", "custom-seg-layer"].forEach(layerId => {
+        map.on("click", layerId, (e) => {
+          const { lat, lng } = e.lngLat;
+          const color = e.features?.[0]?.properties?.color || "";
+          let surfaceLabel = "Bod na trase";
+          if (color === "#2563eb") surfaceLabel = "🔵 Asfalt / zpevněný povrch";
+          else if (color === "#b45309") surfaceLabel = "🟤 Šotolina / nezpevněný povrch";
+          else if (color === "#64748b") surfaceLabel = "⚫ Neznámý povrch v OSM";
+
+          const gUrl = googleMapsUrl(lat, lng);
+          showPopup(lat, lng, `
+            <div class="popup-card">
+              <div class="popup-title">📍 ${surfaceLabel}</div>
+              <div class="popup-coords-box"><span>${lat.toFixed(6)}, ${lng.toFixed(6)}</span></div>
+              <a href="${gUrl}" target="_blank" rel="noopener noreferrer" class="popup-google-cta">🗺️ Otevřít v Mapách Google</a>
+              <div class="popup-actions">
+                <button type="button" class="popup-btn" data-route-nav="1" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">🚀 Navigovat sem</button>
+                <button type="button" class="popup-btn" data-route-add="1">+ Přidat bod</button>
+              </div>
+            </div>
+          `, (root) => {
+            const nb = root.querySelector("[data-route-nav]");
+            if (nb) nb.onclick = () => { closeActivePopup(); navigateFromMyLocationTo(lat, lng, "Bod na trase"); };
+            const ab = root.querySelector("[data-route-add]");
+            if (ab) ab.onclick = () => addTipToRoute(`Průjezdný bod (${lat.toFixed(4)}, ${lng.toFixed(4)})`, "road", lat, lng, surfaceLabel);
+          });
+        });
+
+        map.on("mouseenter", layerId, () => { map.getCanvas().style.cursor = "pointer"; });
+        map.on("mouseleave", layerId, () => { map.getCanvas().style.cursor = ""; });
+      });
 
       const poiLayerIds = (map.getStyle()?.layers || [])
         .filter(l => l.type === "symbol" && /poi|place/i.test(l.id))
