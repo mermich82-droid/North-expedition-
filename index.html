@@ -869,6 +869,8 @@
         return null;
       }
 
+      // 1. Hlavní silnice (E4, E6, státní) jsou VŽDY asfalt
+      const mainRoadRegex = /\bhighway=(motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link)\b/i;
       const pavedRegex = /\bsurface=(asphalt|paved|concrete|paving_stones|cobblestone|sett|metal)\b|\btracktype=grade1\b/i;
       const gravelRegex = /\bsurface=(gravel|fine_gravel|compacted|unpaved|dirt|earth|grass|mud|sand|ground|pebblestone)\b|\btracktype=grade[2345]\b/i;
 
@@ -890,12 +892,17 @@
             bestDist = d;
             endIdx = j;
           }
-          if (d < 0.00015 && j > startIdx) break;
+          if (d < 0.00008 && j > startIdx) break;
         }
 
         let color = "#64748b";
         let kind = "unknown";
-        if (pavedRegex.test(tags)) {
+
+        // Priorita: 1) Hlavní tah -> ASFALT. 2) Explicitní asfalt. 3) Explicitní šotolina.
+        if (mainRoadRegex.test(tags)) {
+          color = "#2563eb";
+          kind = "paved";
+        } else if (pavedRegex.test(tags)) {
           color = "#2563eb";
           kind = "paved";
         } else if (gravelRegex.test(tags)) {
@@ -921,7 +928,7 @@
         const rest = coordsRaw.slice(startIdx).map(c => [Number(c[0]), Number(c[1])]);
         const prev = segments[segments.length - 1];
         if (prev) prev.coordinates.push(...rest.slice(1));
-        else segments.push({ color: "#64748b", coordinates: rest });
+        else segments.push({ color: "#2563eb", coordinates: rest });
       }
 
       const total = stats.paved + stats.gravel + stats.unknown || 1;
