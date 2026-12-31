@@ -620,6 +620,7 @@
         <span class="legend-item"><span class="legend-dot" style="background:#2563eb;"></span>Asfalt</span>
         <span class="legend-item"><span class="legend-dot" style="background:#d97706;"></span>Polňačka grade2</span>
         <span class="legend-item"><span class="legend-dot" style="background:#b45309;"></span>Šotolina</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#64748b;"></span>Neznámý povrch</span>
         <span class="legend-item"><span class="legend-dot" style="background:#16a34a;"></span>Bez dálnic</span>
         <span class="legend-item"><span class="legend-dot" style="background:#0284c7;"></span>Trajekt / čára</span>
       </div>
@@ -1005,27 +1006,42 @@
       const coordsRaw = feat?.geometry?.coordinates || [];
       const messages = feat?.properties?.messages;
       if (!Array.isArray(messages) || messages.length < 2 || coordsRaw.length < 2) return null;
-      const header = messages[0];
-      const lonIdx = header.indexOf("Longitude"), latIdx = header.indexOf("Latitude"), tagsIdx = header.indexOf("WayTags");
+
+      const header = messages[0].map(h => String(h || "").toLowerCase());
+      const lonIdx = header.indexOf("longitude");
+      const latIdx = header.indexOf("latitude");
+      const tagsIdx = header.indexOf("waytags");
       if (lonIdx === -1 || latIdx === -1 || tagsIdx === -1) return null;
-      const gravelRegex = /surface=(gravel|fine_gravel|compacted|unpaved|dirt|earth|grass|mud|sand|ground|pebblestone|woodchips|rock)|tracktype=grade[345]|highway=path|mtb/i;
+
+      const gravelRegex = /surface=(gravel|fine_gravel|compacted|unpaved|dirt|earth|grass|mud|sand|ground|pebblestone|woodchips|rock)|tracktype=grade[345]/i;
       const grade2Regex = /tracktype=grade2|highway=track/i;
       const pavedRegex = /surface=(asphalt|paved|concrete|paving_stones|cobblestone|sett|metal)|tracktype=grade1/i;
+
       const segments = [];
       let startIdx = 0;
+
       for (let i = 1; i < messages.length; i++) {
-        const row = messages[i], tags = String(row[tagsIdx] || "").toLowerCase();
-        const lon = Number(row[lonIdx]) / 1e6, lat = Number(row[latIdx]) / 1e6;
+        const row = messages[i];
+        const tags = String(row[tagsIdx] || "").toLowerCase();
+        const lon = Number(row[lonIdx]) / 1e6;
+        const lat = Number(row[latIdx]) / 1e6;
+
         let endIdx = startIdx, bestDist = Infinity;
         for (let j = startIdx; j < coordsRaw.length; j++) {
           const d = Math.abs(coordsRaw[j][0] - lon) + Math.abs(coordsRaw[j][1] - lat);
           if (d < bestDist) { bestDist = d; endIdx = j; }
           if (d < 0.00008 && j > startIdx) break;
         }
-        let color = "#2563eb";
-        if (gravelRegex.test(tags) && !pavedRegex.test(tags)) color = "#b45309";
-        else if (grade2Regex.test(tags) && !pavedRegex.test(tags)) color = "#d97706";
-        else if (!pavedRegex.test(tags) && !/highway=(motorway|trunk|primary|secondary|tertiary|unclassified|residential)/.test(tags)) color = "#64748b";
+
+        let color = "#64748b";
+        if (gravelRegex.test(tags) && !pavedRegex.test(tags)) {
+          color = "#b45309";
+        } else if (grade2Regex.test(tags) && !pavedRegex.test(tags)) {
+          color = "#d97706";
+        } else if (pavedRegex.test(tags) || /highway=(motorway|trunk|primary|secondary|tertiary)/.test(tags)) {
+          color = "#2563eb";
+        }
+
         if (endIdx > startIdx) {
           const sliceCoords = coordsRaw.slice(startIdx, endIdx + 1).map(c => [Number(c[0]), Number(c[1])]);
           const prev = segments[segments.length - 1];
@@ -1034,12 +1050,14 @@
           startIdx = endIdx;
         }
       }
+
       if (startIdx < coordsRaw.length - 1) {
         const rest = coordsRaw.slice(startIdx).map(c => [Number(c[0]), Number(c[1])]);
         const prev = segments[segments.length - 1];
         if (prev && prev.color === "#64748b") prev.coordinates.push(...rest.slice(1));
         else segments.push({ color: "#64748b", coordinates: rest });
       }
+
       return segments.length ? segments : null;
     }
 
@@ -1338,9 +1356,10 @@
             const color = e.features?.[0]?.properties?.color || "";
             let surfaceLabel = "Bod na trase";
             if (color === "#2563eb") surfaceLabel = "🔵 Asfalt / zpevněný povrch";
-            else if (color === "#d97706") surfaceLabel = "🟠 Polňačka grade2";
-            else if (color === "#b45309") surfaceLabel = "🟤 Šotolina / nezpevněný povrch";
-            else if (color === "#64748b") surfaceLabel = "⚫ Neznámý povrch v OSM";
+            else if (color === "#d97706") surfaceLabel = "🟠 Vedlejší / nezpevněný úsek (grade2)";
+            else if (color === "#b45309") surfaceLabel = "🟤 Šotolina / lesní cesta";
+            else if (color === "#0284c7") surfaceLabel = "⛴️ Trajekt / přímá spojnice";
+            else if (color === "#64748b") surfaceLabel = "⚫ Povrch v OSM neuveden";
             const gUrl = googleMapsUrl(lat, lng);
             showPopup(lat, lng, `
               <div class="popup-card">
@@ -1640,7 +1659,8 @@
       const straightMeters = distMeters(a.lat, a.lng, b.lat, b.lng);
       const fallbackCoords = [[a.lat, a.lng], [b.lat, b.lng]];
 
-      const isFerryLeg = style === "straight" || a.type === "ferry";
+      const labelHint = `${a.title || ""} ${b.title || ""}`.toLowerCase();
+      const isFerryLeg = style === "straight" || a.type === "ferry" || /\b(trajekt|ferry|přívoz|přístav)\b/.test(labelHint);
       if (!useOsrmRouting || isFerryLeg) {
         return {
           km: straightMeters / 1000,
@@ -1658,7 +1678,7 @@
         if (brouter) {
           return {
             ...brouter,
-            color: brouter.surfaceSegments ? "#2563eb" : "#d97706"
+            color: brouter.surfaceSegments ? "#2563eb" : "#64748b"
           };
         }
       }
@@ -1667,7 +1687,7 @@
       if (road) {
         return {
           ...road,
-          color: style === "mix_gravel" ? "#d97706" : st.color
+          color: style === "mix_gravel" ? "#64748b" : st.color
         };
       }
 
@@ -1694,7 +1714,7 @@
             if (cleanCoords.length >= 2) {
               solid.push({
                 type: "Feature",
-                properties: { color: seg.color || "#2563eb", width: 5 },
+                properties: { color: seg.color || "#64748b", width: 5 },
                 geometry: { type: "LineString", coordinates: cleanCoords }
               });
             }
@@ -1702,7 +1722,7 @@
         } else if (Array.isArray(m.coords) && m.coords.length >= 2) {
           const feat = {
             type: "Feature",
-            properties: { color: m.color || (m.dashed ? "#0284c7" : "#2563eb"), width: m.dashed ? 3.5 : 5 },
+            properties: { color: m.color || (m.dashed ? "#0284c7" : "#64748b"), width: m.dashed ? 3.5 : 5 },
             geometry: { type: "LineString", coordinates: m.coords.map(([lat, lng]) => [Number(lng), Number(lat)]) }
           };
           if (m.dashed) dashed.push(feat);
@@ -2045,7 +2065,7 @@
       if (!isCurrentRoute || idx >= totalPts - 1) return "";
       const currentStyle = LEG_STYLES[pt.legStyle] ? pt.legStyle : "no_motorway", m = legMetrics[idx];
       const metricText = m ? `${m.km.toFixed(1)} km${typeof m.durationSec === "number" ? ` · ~${formatDuration(m.durationSec)}` : ""}` : "...";
-      const srcLabel = currentStyle === "straight" ? "Trajekt" : m?.source === "brouter" ? "BRouter" : m?.source === "osrm" ? "OSRM" : m?.source ? "Fallback" : "";
+      const srcLabel = (currentStyle === "straight" || pt.type === "ferry") ? "Trajekt" : m?.source === "brouter" ? "BRouter" : m?.source === "osrm" ? "OSRM" : m?.source ? "Fallback" : "";
       const opts = Object.entries(LEG_STYLES).map(([k, cfg]) => `<option value="${k}" ${k === currentStyle ? "selected" : ""}>${escapeHtml(cfg.label)}</option>`).join("");
       return `<div class="leg-bar"><div><span>Úsek ${idx + 1}→${idx + 2}: </span><select class="leg-style-select" data-leg-idx="${idx}">${opts}</select></div><div style="display:flex; gap:5px; align-items:center;">${srcLabel ? `<span class="leg-src">${srcLabel}</span>` : ""}<span class="leg-meta">${escapeHtml(metricText)}</span></div></div>`;
     }
