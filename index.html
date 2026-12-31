@@ -436,7 +436,7 @@
     .popup-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
     .popup-title { font-size: 14px; font-weight: 700; line-height: 1.25; }
     .popup-cat { display: inline-block; font-size: 11px; font-weight: 600; color: #334155; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 999px; padding: 2px 8px; margin-bottom: 6px; }
-    .popup-note { margin: 6px 0; padding: 6px 8px; background: #fffbeb; border-left: 3px solid #f59e0b; border-radius: 4px; font-size: 12px; white-space: pre-wrap; }
+    .popup-note { margin: 6px 0; padding: 6px 8px; background: #fffbeb; border-left: 3px solid #f59e0b; border-radius: 4px; font-size: 12px; white-space: pre-wrap; max-height: 140px; overflow-y: auto; }
     .popup-coords-box { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 8px; margin: 7px 0; font-family: ui-monospace, monospace; font-size: 11.5px; font-weight: 600; }
     .popup-google-cta { display: flex; align-items: center; justify-content: center; width: 100%; padding: 8px 10px; margin-top: 6px; background: #0284c7; color: #fff !important; border-radius: 8px; font-size: 13px; font-weight: 700; text-decoration: none; border: none; cursor: pointer; }
     .popup-nav-cta { display: flex; align-items: center; justify-content: center; width: 100%; padding: 8px 10px; margin-top: 6px; background: #16a34a; color: #fff !important; border-radius: 8px; font-size: 13px; font-weight: 700; text-decoration: none; border: none; cursor: pointer; }
@@ -1433,7 +1433,8 @@
           const remoteTs = Number(remote.updatedAt || 0);
           if (!silent || remoteTs > lastCloudTimestamp) {
             state = remote; lastCloudTimestamp = remoteTs;
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(false);
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+            renderAll(false);
             if (!silent) setStatus("Načtena nejnovější verze ze sdíleného cloudu.");
           }
           updateCloudBadge("☁️ Cloud aktivní", true); return true;
@@ -1441,7 +1442,12 @@
       } catch { updateCloudBadge(navigator.onLine ? "⚠️ Cloud nedostupný" : "📴 Offline režim", false); return false; }
     }
 
-    function saveState(syncCloud = true) { state.updatedAt = Date.now(); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); if (syncCloud) pushStateToCloud(state); }
+    function saveState(syncCloud = true) {
+      state.updatedAt = Date.now();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+      catch { setStatus("⚠️ Lokální úložiště je plné – data zůstávají v paměti a cloudu."); }
+      if (syncCloud) pushStateToCloud(state);
+    }
     function getActiveRoute() { const found = state.routes.find(r => r.id === state.activeRouteId); if (found) return found; state.activeRouteId = state.routes[0].id; return state.routes[0]; }
     function getPoints() { return getActiveRoute().points; }
     function setPoints(nextPts) { getActiveRoute().points = nextPts; }
@@ -1489,7 +1495,7 @@
     }
     function guessTypeFromText(text) {
       const s = String(text || "").toLowerCase();
-      if (s.includes("kemp") || s.includes("camp") || s.includes("stan")) return "camping";
+      if (s.includes("camping_") || s.includes("campground") || s.includes("kemp") || s.includes("camp") || s.includes("stan") || s.includes("vindskydd")) return "camping";
       if (s.includes("restaur") || s.includes("hospoda") || s.includes("jídlo") || s.includes("food")) return "food";
       if (s.includes("bunkr") || s.includes("muzeum") || s.includes("histor")) return "bunker";
       if (s.includes("šotolin") || s.includes("sotolin") || s.includes("gravel") || s.includes("les")) return "gravel";
@@ -1997,6 +2003,49 @@
       return await geocodePlaceText(trimmed);
     }
 
+    function cleanGpxDescription(rawText) {
+      if (!rawText) return "";
+      const withoutImgs = String(rawText).replace(/<img\b[^>]*>/gi, "");
+      const doc = new DOMParser().parseFromString(`<div>${withoutImgs}</div>`, "text/html");
+      return (doc.body?.textContent || "").replace(/\n{3,}/g, "\n\n").trim();
+    }
+
+    function parseGpxXmlToPoints(xmlText, defaultLegStyle) {
+      const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+      if (doc.querySelector("parsererror")) throw new Error("Neplatné XML v GPX/KML souboru.");
+      const metaName = (doc.querySelector("metadata > name")?.textContent || doc.querySelector("trk > name")?.textContent || "").trim();
+      const imp = [];
+      const seen = new Set();
+
+      doc.querySelectorAll("wpt, rtept").forEach((el, i) => {
+        const lat = Number(el.getAttribute("lat")), lng = Number(el.getAttribute("lon"));
+        if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+        const name = (el.querySelector("name")?.textContent || `Bod ${i + 1}`).trim();
+        const sym = (el.querySelector("sym")?.textContent || "").trim();
+        const descRaw = el.querySelector("desc")?.textContent || el.querySelector("cmt")?.textContent || "";
+        const desc = cleanGpxDescription(descRaw);
+        const linkHref = el.querySelector("link")?.getAttribute("href") || "";
+        const noteParts = [desc, linkHref].filter(Boolean);
+        const note = noteParts.join("\n").slice(0, 1200);
+        const key = `${name}|${lat.toFixed(4)}|${lng.toFixed(4)}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+
+        imp.push({
+          id: "imp_" + Date.now() + "_" + i,
+          title: name,
+          type: guessTypeFromText(`${name} ${sym} ${desc}`),
+          legStyle: defaultLegStyle || "no_motorway",
+          lat,
+          lng,
+          note,
+          isOvernight: false
+        });
+      });
+
+      return { metaName, points: imp };
+    }
+
     document.getElementById("btnStartNav")?.addEventListener("click", startNavigation);
     document.getElementById("btnStopNav")?.addEventListener("click", stopNavigation);
     document.getElementById("btnWeather")?.addEventListener("click", checkWeather);
@@ -2107,7 +2156,27 @@
     document.getElementById("btnImportJsonTrigger")?.addEventListener("click", () => document.getElementById("importJsonFile")?.click());
     document.getElementById("importJsonFile")?.addEventListener("change", (e) => { const file = e.target.files[0]; if (!file) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (d && Array.isArray(d.routes)) state = d; else if (Array.isArray(d)) getActiveRoute().points = d; selectedId = null; clearCustomTwoPointOverlay(); resetForm(); renderAll(true); setMobileTab("list"); } catch { alert("Neplatný JSON."); } }; r.readAsText(file); e.target.value = ""; });
     document.getElementById("btnImportGpxKmlTrigger")?.addEventListener("click", () => document.getElementById("importGpxKmlFile")?.click());
-    document.getElementById("importGpxKmlFile")?.addEventListener("change", (e) => { const file = e.target.files[0]; if (!file) return; const r = new FileReader(); r.onload = () => { try { const doc = new DOMParser().parseFromString(r.result, "application/xml"), imp = []; doc.querySelectorAll("wpt, rtept").forEach((el, i) => { const lat = Number(el.getAttribute("lat")), lng = Number(el.getAttribute("lon")); if (!Number.isNaN(lat) && !Number.isNaN(lng)) imp.push({ id: "imp_" + Date.now() + "_" + i, title: (el.querySelector("name")?.textContent || `Bod ${i + 1}`).trim(), type: guessTypeFromText(el.textContent), legStyle: getActiveRoute().defaultLegStyle || "no_motorway", lat, lng, note: (el.querySelector("desc")?.textContent || "").trim(), isOvernight: false }); }); if (imp.length) { setPoints([...getPoints(), ...imp]); renderAll(true); setMobileTab("list"); } } catch { alert("Chyba GPX/KML."); } }; r.readAsText(file); e.target.value = ""; });
+    document.getElementById("importGpxKmlFile")?.addEventListener("change", (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const { metaName, points: imp } = parseGpxXmlToPoints(r.result, getActiveRoute().defaultLegStyle || "no_motorway");
+          if (!imp.length) return alert("V GPX/KML souboru nebyly nalezeny žádné body.");
+          const asNewRoute = confirm(`Nalezeno ${imp.length} unikátních bodů${metaName ? ` (${metaName})` : ""}.\n\nOK = Vytvořit novou záložku trasy\nZrušit = Přidat do aktuální trasy`);
+          if (asNewRoute) {
+            const newRoute = { id: "trasa_" + Date.now(), name: metaName || file.name.replace(/\.(gpx|kml|xml)$/i, ""), defaultLegStyle: "no_motorway", points: imp };
+            state.routes.push(newRoute);
+            state.activeRouteId = newRoute.id;
+          } else {
+            setPoints([...getPoints(), ...imp]);
+          }
+          selectedId = null; clearCustomTwoPointOverlay(); resetForm(); renderAll(true); setMobileTab("list");
+          showToast(`📥 Načteno ${imp.length} bodů z GPX.`);
+        } catch (err) { alert("Chyba GPX/KML: " + (err?.message || "")); }
+      };
+      r.readAsText(file); e.target.value = "";
+    });
     document.getElementById("btnReset")?.addEventListener("click", () => { if (!confirm("Obnovit výchozí trasy?")) return; const def = createDefaultRoutes(); state = { activeRouteId: def[0].id, routes: def }; selectedId = null; clearCustomTwoPointOverlay(); clearFuelRangeMarkers(); resetForm(); renderAll(true); setMobileTab("list"); });
 
     const floatBtn = document.getElementById("btnToggleFloatPanel");
