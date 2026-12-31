@@ -1286,55 +1286,58 @@
         if (!map.getLayer(d.layer)) map.addLayer({ id: d.layer, type: d.type, source: d.id, layout: { "line-cap": "round", "line-join": "round" }, paint: d.paint });
       });
 
-      map.on("click", "tips-lines-layer", (e) => {
-        const f = e.features?.[0]; if (!f) return;
-        const p = f.properties || {}, lngLat = e.lngLat;
-        const name = p.name || "Šotolina", isGravel = p.kind === "gravel";
-        showPopup(lngLat.lat, lngLat.lng, `
-          <div class="popup-card">
-            <div class="popup-title">${isGravel ? "🪨" : "🛣️"} ${escapeHtml(name)}</div>
-            <button type="button" class="popup-nav-cta" data-line-nav="1">🚀 Navigovat sem z mojí polohy</button>
-            <div class="popup-actions">
-              <button type="button" class="popup-btn" data-line-add="1" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">+ Přidat do trasy</button>
-              <a href="${googleMapsUrl(lngLat.lat, lngLat.lng)}" target="_blank" class="popup-btn">🗺️ Google</a>
-            </div>
-          </div>
-        `, (el) => {
-          const nb = el.querySelector("[data-line-nav]"); if (nb) nb.onclick = () => { closeActivePopup(); navigateFromMyLocationTo(lngLat.lat, lngLat.lng, name); };
-          const ab = el.querySelector("[data-line-add]"); if (ab) ab.onclick = () => addTipToRoute(name, isGravel ? "gravel" : "road", lngLat.lat, lngLat.lng, isGravel ? "Šotolinová cesta" : "Scenic trasa");
-        });
-      });
-      map.on("mouseenter", "tips-lines-layer", () => { map.getCanvas().style.cursor = "pointer"; });
-      map.on("mouseleave", "tips-lines-layer", () => { map.getCanvas().style.cursor = ""; });
-
-      ["routes-hit-layer", "routes-layer", "routes-dash-layer", "custom-seg-layer"].forEach(layerId => {
-        map.on("click", layerId, (e) => {
-          const { lat, lng } = e.lngLat;
-          const color = e.features?.[0]?.properties?.color || "";
-          let surfaceLabel = "Bod na trase";
-          if (color === "#2563eb") surfaceLabel = "🔵 Asfalt / zpevněný povrch";
-          else if (color === "#d97706") surfaceLabel = "🟠 Polňačka grade2";
-          else if (color === "#b45309") surfaceLabel = "🟤 Šotolina / nezpevněný povrch";
-          else if (color === "#64748b") surfaceLabel = "⚫ Neznámý povrch v OSM";
-          const gUrl = googleMapsUrl(lat, lng);
-          showPopup(lat, lng, `
+      if (!map.__northHandlersBound) {
+        map.__northHandlersBound = true;
+        map.on("click", "tips-lines-layer", (e) => {
+          const f = e.features?.[0]; if (!f) return;
+          const p = f.properties || {}, lngLat = e.lngLat;
+          const name = p.name || "Šotolina", isGravel = p.kind === "gravel";
+          showPopup(lngLat.lat, lngLat.lng, `
             <div class="popup-card">
-              <div class="popup-title">📍 ${surfaceLabel}</div>
-              <div class="popup-coords-box"><span>${lat.toFixed(6)}, ${lng.toFixed(6)}</span></div>
-              <a href="${gUrl}" target="_blank" rel="noopener noreferrer" class="popup-google-cta">🗺️ Otevřít v Mapách Google</a>
+              <div class="popup-title">${isGravel ? "🪨" : "🛣️"} ${escapeHtml(name)}</div>
+              <button type="button" class="popup-nav-cta" data-line-nav="1">🚀 Navigovat sem z mojí polohy</button>
               <div class="popup-actions">
-                <button type="button" class="popup-btn" data-route-nav="1" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">🚀 Navigovat sem</button>
-                <button type="button" class="popup-btn" data-route-add="1">+ Přidat bod</button>
+                <button type="button" class="popup-btn" data-line-add="1" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">+ Přidat do trasy</button>
+                <a href="${googleMapsUrl(lngLat.lat, lngLat.lng)}" target="_blank" class="popup-btn">🗺️ Google</a>
               </div>
             </div>
-          `, (root) => {
-            const nb = root.querySelector("[data-route-nav]"); if (nb) nb.onclick = () => { closeActivePopup(); navigateFromMyLocationTo(lat, lng, "Bod na trase"); };
-            const ab = root.querySelector("[data-route-add]"); if (ab) ab.onclick = () => addTipToRoute(`Průjezdný bod (${lat.toFixed(4)}, ${lng.toFixed(4)})`, "road", lat, lng, surfaceLabel);
+          `, (el) => {
+            const nb = el.querySelector("[data-line-nav]"); if (nb) nb.onclick = () => { closeActivePopup(); navigateFromMyLocationTo(lngLat.lat, lngLat.lng, name); };
+            const ab = el.querySelector("[data-line-add]"); if (ab) ab.onclick = () => addTipToRoute(name, isGravel ? "gravel" : "road", lngLat.lat, lngLat.lng, isGravel ? "Šotolinová cesta" : "Scenic trasa");
           });
         });
-        map.on("mouseenter", layerId, () => { map.getCanvas().style.cursor = "pointer"; });
-        map.on("mouseleave", layerId, () => { map.getCanvas().style.cursor = ""; });
-      });
+        map.on("mouseenter", "tips-lines-layer", () => { map.getCanvas().style.cursor = "pointer"; });
+        map.on("mouseleave", "tips-lines-layer", () => { map.getCanvas().style.cursor = ""; });
+
+        ["routes-hit-layer", "routes-layer", "routes-dash-layer", "custom-seg-layer"].forEach(layerId => {
+          map.on("click", layerId, (e) => {
+            const { lat, lng } = e.lngLat;
+            const color = e.features?.[0]?.properties?.color || "";
+            let surfaceLabel = "Bod na trase";
+            if (color === "#2563eb") surfaceLabel = "🔵 Asfalt / zpevněný povrch";
+            else if (color === "#d97706") surfaceLabel = "🟠 Polňačka grade2";
+            else if (color === "#b45309") surfaceLabel = "🟤 Šotolina / nezpevněný povrch";
+            else if (color === "#64748b") surfaceLabel = "⚫ Neznámý povrch v OSM";
+            const gUrl = googleMapsUrl(lat, lng);
+            showPopup(lat, lng, `
+              <div class="popup-card">
+                <div class="popup-title">📍 ${surfaceLabel}</div>
+                <div class="popup-coords-box"><span>${lat.toFixed(6)}, ${lng.toFixed(6)}</span></div>
+                <a href="${gUrl}" target="_blank" rel="noopener noreferrer" class="popup-google-cta">🗺️ Otevřít v Mapách Google</a>
+                <div class="popup-actions">
+                  <button type="button" class="popup-btn" data-route-nav="1" style="background:#dcfce7; border-color:#16a34a; color:#14532d;">🚀 Navigovat sem</button>
+                  <button type="button" class="popup-btn" data-route-add="1">+ Přidat bod</button>
+                </div>
+              </div>
+            `, (root) => {
+              const nb = root.querySelector("[data-route-nav]"); if (nb) nb.onclick = () => { closeActivePopup(); navigateFromMyLocationTo(lat, lng, "Bod na trase"); };
+              const ab = root.querySelector("[data-route-add]"); if (ab) ab.onclick = () => addTipToRoute(`Průjezdný bod (${lat.toFixed(4)}, ${lng.toFixed(4)})`, "road", lat, lng, surfaceLabel);
+            });
+          });
+          map.on("mouseenter", layerId, () => { map.getCanvas().style.cursor = "pointer"; });
+          map.on("mouseleave", layerId, () => { map.getCanvas().style.cursor = ""; });
+        });
+      }
     }
 
     map.on("style.load", () => { ensureGeoJsonLayers(); drawAllLegs(); renderCustomTwoPointOverlay(); renderRecordedTrack(); });
@@ -1454,7 +1457,7 @@
           const remoteTs = Number(remote.updatedAt || 0);
           if (!silent || remoteTs > lastCloudTimestamp) {
             state = remote; lastCloudTimestamp = remoteTs;
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+            saveState(false);
             renderAll(false);
             if (!silent) setStatus("Načtena nejnovější verze ze sdíleného cloudu.");
           }
@@ -1465,8 +1468,23 @@
 
     function saveState(syncCloud = true) {
       state.updatedAt = Date.now();
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-      catch { setStatus("⚠️ Lokální úložiště je plné – data zůstávají v paměti a cloudu."); }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        try {
+          const liteState = {
+            ...state,
+            routes: state.routes.map(rt => ({
+              ...rt,
+              points: rt.points.map(({ photo, ...rest }) => rest)
+            }))
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(liteState));
+          setStatus("⚠️ Fotky jsou jen v cloudu/paměti (limit lokálního úložiště).");
+        } catch {
+          setStatus("⚠️ Lokální úložiště je plné – data zůstávají v paměti a cloudu.");
+        }
+      }
       if (syncCloud) pushStateToCloud(state);
     }
     function getActiveRoute() { const found = state.routes.find(r => r.id === state.activeRouteId); if (found) return found; state.activeRouteId = state.routes[0].id; return state.routes[0]; }
@@ -1915,6 +1933,8 @@
         const info = typeInfo(pt.type), isSelected = pt.id === selectedId && isCurrentRoute;
         const el = document.createElement("div"); el.className = `moto-pin${isSelected ? " selected" : ""}`; el.style.background = info.color; el.textContent = pt.photo ? "📷" : (pt.isOvernight ? "🌙" : info.icon); el.title = `${idx + 1}. ${pt.title}`;
         const mk = new maplibregl.Marker({ element: el }).setLngLat([pt.lng, pt.lat]).addTo(map);
+        mk.__pointId = pt.id;
+        mk.__pointCoords = { lat: pt.lat, lng: pt.lng };
         el.addEventListener("click", (ev) => {
           ev.stopPropagation(); selectedId = pt.id; renderMarkers(); renderList(); window.focusPointInSidebar(pt.id);
           const coordText = `${Number(pt.lat).toFixed(6)}, ${Number(pt.lng).toFixed(6)}`;
@@ -2255,8 +2275,10 @@
         svg.innerHTML = "";
         const offsetById = new Map();
         if (shouldSpiderfy) clusters.forEach(group => group.forEach((entry, idx) => { const angle = (2 * Math.PI * idx) / group.length; offsetById.set(entry.point.id, { dx: Math.cos(angle) * SPIDERFY_RADIUS_PX, dy: Math.sin(angle) * SPIDERFY_RADIUS_PX, anchor: entry.point }); }));
-        routeMarkers.forEach((mk, i) => {
-          const entry = entries[i]; if (!entry) return;
+        const markerById = new Map(routeMarkers.map(mk => [mk.__pointId, mk]));
+        entries.forEach((entry) => {
+          const mk = markerById.get(entry.point.id);
+          if (!mk) return;
           const el = mk.getElement(); el.classList.toggle("marker-overlap", overlappingIds.has(entry.point.id));
           const off = offsetById.get(entry.point.id);
           if (off) {
