@@ -1050,7 +1050,7 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    async function queryBrouterWithFallback(a, b, pct) {
+    async function queryBrouterWithFallback(a, b, pct, retry = 1) {
       const straightKm = distMeters(a.lat, a.lng, b.lat, b.lng) / 1000;
       const { profile } = getBrouterProfileByRatio(pct);
 
@@ -1066,23 +1066,34 @@
         let totalKm = 0, totalSec = 0;
         const allCoords = [], allSegments = [];
         for (let i = 0; i < waypoints.length - 1; i++) {
-          const sub = await queryBrouterWithFallback(waypoints[i], waypoints[i + 1], pct);
+          const sub = await queryBrouterWithFallback(waypoints[i], waypoints[i + 1], pct, 1);
           if (!sub) return null;
           totalKm += sub.km;
           totalSec += sub.durationSec;
           allCoords.push(...(i === 0 ? sub.coords : sub.coords.slice(1)));
           if (Array.isArray(sub.surfaceSegments)) allSegments.push(...sub.surfaceSegments);
         }
-        return { km: totalKm, durationSec: totalSec, coords: allCoords, surfaceSegments: allSegments.length ? allSegments : null, source: "brouter", steps: [], dashed: false };
+        return {
+          km: totalKm,
+          durationSec: totalSec,
+          coords: allCoords,
+          surfaceSegments: allSegments.length ? allSegments : null,
+          source: "brouter",
+          steps: [],
+          dashed: false
+        };
       }
 
       const url = `https://brouter.de/brouter?lonlats=${a.lng},${a.lat}|${b.lng},${b.lat}&profile=${encodeURIComponent(profile)}&alternativeidx=0&format=geojson`;
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 12000);
+      const timeoutId = setTimeout(() => controller.abort(), 22000);
       try {
         const res = await fetch(url, { signal: controller.signal });
         clearTimeout(timeoutId);
-        if (!res.ok) return null;
+        if (!res.ok) {
+          if (retry > 0) return await queryBrouterWithFallback(a, b, pct, retry - 1);
+          return null;
+        }
         const data = await res.json();
         const feat = data?.features?.[0];
         const coordsRaw = feat?.geometry?.coordinates;
@@ -1090,8 +1101,20 @@
         const props = feat.properties || {};
         const distM = Number(props["track-length"]) || 0;
         const totalTimeS = Number(props["total-time"]) || Math.round((distM / 1000) / 48 * 3600);
-        return { km: distM / 1000, durationSec: totalTimeS, coords: coordsRaw.map(([lng, lat]) => [Number(lat), Number(lng)]), surfaceSegments: splitBRouterBySurface(feat), source: "brouter", steps: [], dashed: false };
-      } catch { clearTimeout(timeoutId); return null; }
+        return {
+          km: distM / 1000,
+          durationSec: totalTimeS,
+          coords: coordsRaw.map(([lng, lat]) => [Number(lat), Number(lng)]),
+          surfaceSegments: splitBRouterBySurface(feat),
+          source: "brouter",
+          steps: [],
+          dashed: false
+        };
+      } catch {
+        clearTimeout(timeoutId);
+        if (retry > 0) return await queryBrouterWithFallback(a, b, pct, retry - 1);
+        return null;
+      }
     }
 
     function setMobileTab(tab) {
@@ -1613,23 +1636,77 @@
     }
 
     async function computeSingleLeg(a, b, style) {
-      const st = LEG_STYLES[style] || LEG_STYLES.no_motorway, straightMeters = distMeters(a.lat, a.lng, b.lat, b.lng), fallbackCoords = [[a.lat, a.lng], [b.lat, b.lng]], explicitStraight = (style === "straight");
-      if (!useOsrmRouting || explicitStraight) return { km: straightMeters / 1000, durationSec: Math.round((straightMeters / 1000) / (explicitStraight ? 35 : 60) * 3600), coords: fallbackCoords, source: explicitStraight ? "ferry" : "straight", steps: [], dashed: true, color: "#0284c7" };
-      if (style === "mix_gravel") { const brouter = await queryBrouterWithFallback(a, b, gravelRatioPct); if (brouter) return { ...brouter, color: st.color }; }
-      const road = await queryOsrmWithFallback(a, b, style); if (road) return { ...road, color: style === "mix_gravel" ? "#64748b" : st.color };
-      return { km: straightMeters / 1000, durationSec: Math.round((straightMeters / 1000) / 60 * 3600), coords: fallbackCoords, source: "fallback", steps: [], dashed: true, color: "#ef4444" };
+      const st = LEG_STYLES[style] || LEG_STYLES.no_motorway;
+      const straightMeters = distMeters(a.lat, a.lng, b.lat, b.lng);
+      const fallbackCoords = [[a.lat, a.lng], [b.lat, b.lng]];
+
+      const isFerryLeg = style === "straight" || a.type === "ferry";
+      if (!useOsrmRouting || isFerryLeg) {
+        return {
+          km: straightMeters / 1000,
+          durationSec: Math.round((straightMeters / 1000) / (isFerryLeg ? 35 : 60) * 3600),
+          coords: fallbackCoords,
+          source: isFerryLeg ? "ferry" : "straight",
+          steps: [],
+          dashed: true,
+          color: "#0284c7"
+        };
+      }
+
+      if (style === "mix_gravel") {
+        const brouter = await queryBrouterWithFallback(a, b, gravelRatioPct, 1);
+        if (brouter) {
+          return {
+            ...brouter,
+            color: brouter.surfaceSegments ? "#2563eb" : "#d97706"
+          };
+        }
+      }
+
+      const road = await queryOsrmWithFallback(a, b, style);
+      if (road) {
+        return {
+          ...road,
+          color: style === "mix_gravel" ? "#d97706" : st.color
+        };
+      }
+
+      return {
+        km: straightMeters / 1000,
+        durationSec: Math.round((straightMeters / 1000) / 60 * 3600),
+        coords: fallbackCoords,
+        source: "fallback",
+        steps: [],
+        dashed: true,
+        color: "#ef4444"
+      };
     }
 
     function drawAllLegs() {
       const pts = getPoints(), solid = [], dashed = [];
       for (let i = 0; i < pts.length - 1; i++) {
-        const m = legMetrics[i]; if (!m) continue;
+        const m = legMetrics[i];
+        if (!m) continue;
         const hasSurfaceSegments = !m.dashed && Array.isArray(m.surfaceSegments) && m.surfaceSegments.length > 0;
         if (hasSurfaceSegments) {
-          m.surfaceSegments.forEach(seg => { const cleanCoords = (seg.coordinates || []).map(c => [Number(c[0]), Number(c[1])]); if (cleanCoords.length >= 2) solid.push({ type: "Feature", properties: { color: seg.color || "#2563eb", width: 5 }, geometry: { type: "LineString", coordinates: cleanCoords } }); });
+          m.surfaceSegments.forEach(seg => {
+            const cleanCoords = (seg.coordinates || []).map(c => [Number(c[0]), Number(c[1])]);
+            if (cleanCoords.length >= 2) {
+              solid.push({
+                type: "Feature",
+                properties: { color: seg.color || "#2563eb", width: 5 },
+                geometry: { type: "LineString", coordinates: cleanCoords }
+              });
+            }
+          });
         } else if (Array.isArray(m.coords) && m.coords.length >= 2) {
-          const feat = { type: "Feature", properties: { color: m.color || "#d97706", width: m.dashed ? 3.5 : 5 }, geometry: { type: "LineString", coordinates: m.coords.map(([lat, lng]) => [Number(lng), Number(lat)]) } };
-          if (m.dashed) dashed.push(feat); else solid.push(feat);
+          const feat = {
+            type: "Feature",
+            properties: { color: m.color || (m.dashed ? "#0284c7" : "#2563eb"), width: m.dashed ? 3.5 : 5 },
+            geometry: { type: "LineString", coordinates: m.coords.map(([lat, lng]) => [Number(lng), Number(lat)]) }
+          };
+          if (m.dashed) dashed.push(feat);
+          else solid.push(feat);
         }
       }
       setGeoJson("routes-src", { type: "FeatureCollection", features: solid });
@@ -2282,13 +2359,17 @@
           const el = mk.getElement(); el.classList.toggle("marker-overlap", overlappingIds.has(entry.point.id));
           const off = offsetById.get(entry.point.id);
           if (off) {
-            el.style.transform = `translate(${off.dx.toFixed(1)}px, ${off.dy.toFixed(1)}px)`;
+            el.style.marginLeft = `${off.dx.toFixed(1)}px`;
+            el.style.marginTop = `${off.dy.toFixed(1)}px`;
             const p = map.project([off.anchor.lng, off.anchor.lat]);
             const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
             line.setAttribute("x1", p.x); line.setAttribute("y1", p.y); line.setAttribute("x2", p.x + off.dx); line.setAttribute("y2", p.y + off.dy);
             line.classList.add("spiderfy-spoke"); if (entry.point.id === selectedId) line.classList.add("is-selected");
             svg.appendChild(line);
-          } else el.style.transform = "";
+          } else {
+            el.style.marginLeft = "";
+            el.style.marginTop = "";
+          }
         });
       }
 
